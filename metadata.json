@@ -1,0 +1,6 @@
+{
+  "name": "BECOMING Master Admin Portal",
+  "description": "Internal executive operations portal for the BECOMING luxury wellness and telehealth platform, managing B2C and B2B patients, leads, orders, clinical treatments, and pharmacy routing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

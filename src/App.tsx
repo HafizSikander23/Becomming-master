@@ -1,0 +1,154 @@
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
+import { PortalLayout } from './layouts/PortalLayout';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { ToastContainer } from './components/ui/ToastContainer';
+import { LoginPage } from './pages/auth/LoginPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { CommandCenterPage } from './pages/CommandCenterPage';
+import { PatientsPage } from './pages/PatientsPage';
+import { PatientDetailPage } from './pages/PatientDetailPage';
+import { LeadsPage } from './pages/LeadsPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { OrderDetailPage } from './pages/OrderDetailPage';
+import { TreatmentsPage } from './pages/TreatmentsPage';
+import { TreatmentDetailPage } from './pages/TreatmentDetailPage';
+import { PharmaciesPage } from './pages/PharmaciesPage';
+import { PharmacyDetailPage } from './pages/PharmacyDetailPage';
+import { SettingsPage } from './pages/SettingsPage';
+
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <Routes>
+          {/* Public Auth Routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+          {/* Protected Nested Master Admin Portal */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <PortalLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute requiredModule="dashboard">
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/command-center"
+              element={
+                <ProtectedRoute requiredModule="command_center">
+                  <CommandCenterPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/patients"
+              element={
+                <ProtectedRoute requiredModule="patients">
+                  <PatientsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/patients/:id"
+              element={
+                <ProtectedRoute requiredModule="patients">
+                  <PatientDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/leads"
+              element={
+                <ProtectedRoute requiredModule="leads">
+                  <LeadsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                <ProtectedRoute requiredModule="orders">
+                  <OrdersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/orders/:id"
+              element={
+                <ProtectedRoute requiredModule="orders">
+                  <OrderDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/treatments"
+              element={
+                <ProtectedRoute requiredModule="treatments">
+                  <TreatmentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/treatments/new"
+              element={
+                <ProtectedRoute requiredModule="treatments">
+                  <TreatmentDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/treatments/:id"
+              element={
+                <ProtectedRoute requiredModule="treatments">
+                  <TreatmentDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/pharmacies"
+              element={
+                <ProtectedRoute requiredModule="pharmacies">
+                  <PharmaciesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/pharmacies/:id"
+              element={
+                <ProtectedRoute requiredModule="pharmacies">
+                  <PharmacyDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute requiredModule="settings">
+                  <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+
+        <ToastContainer />
+      </BrowserRouter>
+    </MotionConfig>
+  );
+}

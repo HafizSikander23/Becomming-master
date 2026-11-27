@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #FAF7F0;
+  --surface: #FFFFFF;
+  --elevated: #F3EEE2;
+  --border: #E6DFCF;
+  --text: #1A1A1F;
+  --muted: #6B6872;
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --gold-start: #FFD27A;
+  --gold-mid: #F5A623;
+  --gold-end: #B8741A;
+  --gold-gradient: linear-gradient(135deg, #FFD27A 0%, #F5A623 50%, #B8741A 100%);
+  --gold-glow: 0 8px 30px rgba(245, 166, 35, 0.15);
+  --status-success: #1FA870;
+  --status-warning: #D9890A;
+  --status-danger: #E04254;
+  --status-info: #3182E6;
+  --status-neutral: #6B6872;
+}
+
+.dark {
+  --bg: #0B0B10;
+  --surface: #13131A;
+  --elevated: #1B1B24;
+  --border: #2A2A35;
+  --text: #F5F1E8;
+  --muted: #9B98A3;
+  --glass-bg: rgba(19, 19, 26, 0.78);
+  --status-success: #3DDC97;
+  --status-warning: #FFB020;
+  --status-danger: #FF5C6C;
+  --status-info: #5CA8FF;
+  --status-neutral: #8B8A94;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  .font-serif-display {
+    font-family: 'Playfair Display', Georgia, serif;
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #F5A623;
+    outline-offset: 2px;
+  }
+}
+
+.bg-gold-gradient {
+  background: var(--gold-gradient);
+}
+
+.text-gold-gradient {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.card-gold-hover {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.card-gold-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--gold-glow);
+  border-color: rgba(245, 166, 35, 0.4);
+}
+
+.glass-surface {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 152, 163, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 166, 35, 0.45);
+}
+
+/* Gold shimmer skeleton */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--elevated) 25%,
+    rgba(245, 166, 35, 0.08) 50%,
+    var(--elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+/* Button ripple */
+@keyframes ripple-effect {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.btn-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  transform: scale(0);
+  animation: ripple-effect 550ms linear;
+  background-color: rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

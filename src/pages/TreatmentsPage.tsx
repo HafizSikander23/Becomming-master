@@ -1,0 +1,492 @@
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  Building2,
+  CheckCircle2,
+  FileSpreadsheet,
+  LayoutGrid,
+  List,
+  MapPin,
+  Plus,
+  Upload,
+} from 'lucide-react';
+import { useAppStore } from '../store/useAppStore';
+import { useDebounce } from '../hooks/useDebounce';
+import { useSimulatedLoading } from '../hooks/useSimulatedLoading';
+import type { Treatment, TreatmentCategory } from '../types';
+import { PageTransition } from '../components/ui/PageTransition';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
+import { Toggle } from '../components/ui/Toggle';
+import { SearchInput } from '../components/ui/SearchInput';
+import { Tabs } from '../components/ui/Tabs';
+import { Modal } from '../components/ui/Modal';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Skeleton } from '../components/ui/Skeleton';
+import {
+  calculateTreatmentMargin,
+  formatCurrency,
+  parseTreatmentsCsv,
+  type ParsedCsvTreatmentRow,
+} from '../utils/format';
+
+const CATEGORIES: TreatmentCategory[] = [
+  'Weight Management',
+  'Hormone Therapy',
+  'Dermatology',
+  'Sexual Wellness',
+  'Hair Restoration',
+  'Longevity',
+];
+
+const SAMPLE_CSV = `Name,Category,MonthlyPrice,QuarterlyPrice,MedicationName,MedicationCost
+Sermorelin Peptide Restorative,Longevity,289,780,Sermorelin Acetate 9mg,96
+Estriol Facial Vitality Cream,Dermatology,119,319,Estriol 0.3% + Hyaluronic,29
+Broken Row Example,InvalidCategory,-40,200,,15`;
+
+export const TreatmentsPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { loading } = useSimulatedLoading(500);
+
+  const treatments = useAppStore((s) => s.treatments);
+  const toggleTreatmentActive = useAppStore((s) => s.toggleTreatmentActive);
+  const importTreatments = useAppStore((s) => s.importTreatments);
+  const can = useAppStore((s) => s.can);
+
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 200);
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+
+  // CSV Import Modal State
+  const [importOpen, setImportOpen] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [parsedRows, setParsedRows] = useState<ParsedCsvTreatmentRow[]>([]);
+  const [fileName, setFileName] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return treatments.filter((t) => {
+      if (categoryFilter !== 'ALL' && t.category !== categoryFilter) return false;
+      if (q) {
+        const hay = `${t.name} ${t.category} ${t.description} ${t.medications.map((m) => m.name).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [treatments, debouncedSearch, categoryFilter]);
+
+  const handleCsvText = (text: string, name: string) => {
+    setFileName(name);
+    setParsedRows(parseTreatmentsCsv(text));
+  };
+
+  const handleFileUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      handleCsvText(String(reader.result || ''), file.name);
+    };
+    reader.readAsText(file);
+  };
+
+  const validRows = parsedRows.filter((r) => r.errors.length === 0);
+  const errorRowCount = parsedRows.length - validRows.length;
+
+  const handleConfirmImport = () => {
+    if (validRows.length === 0) return;
+    importTreatments(
+      validRows.map((r) => ({
+        name: r.name,
+        category: r.category as TreatmentCategory,
+        monthlyPrice: r.monthlyPrice,
+        quarterlyPrice: r.quarterlyPrice,
+        medicationName: r.medicationName,
+        medicationCost: r.medicationCost,
+      }))
+    );
+    setImportOpen(false);
+    setParsedRows([]);
+    setFileName('');
+  };
+
+  const getMargin = (t: Treatment) => {
+    const medTotal = t.medications.reduce((s, m) => s + m.medicationCost, 0);
+    return calculateTreatmentMargin({
+      monthlyPrice: t.monthlyPrice,
+      medicationCostTotal: medTotal,
+      consultationCost: t.consultationCost,
+      markupType: t.markupType,
+      markupValue: t.markupValue,
+    });
+  };
+
+  return (
+    <PageTransition className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+            Treatments & Medications
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Configure clinical formulations, dosage tiers, live margin pricing, pharmacy routing, and 50-state eligibility.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {can('treatments', 'create') && (
+            <>
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<Upload className="w-4 h-4 text-[#F5A623]" />}
+                onClick={() => setImportOpen(true)}
+              >
+                Import CSV
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                leftIcon={<Plus className="w-4 h-4" />}
+                onClick={() => navigate('/treatments/new')}
+              >
+                New Treatment
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Filters & View Toggle */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search treatments or active ingredients..."
+            className="w-full sm:w-72"
+          />
+          <select
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          >
+            <option value="ALL">All Categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <Tabs
+          variant="segmented"
+          layoutId="treatments-view-toggle"
+          activeTab={view}
+          onChange={(id) => setView(id as 'grid' | 'list')}
+          tabs={[
+            { id: 'grid', label: 'Grid', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+            { id: 'list', label: 'List', icon: <List className="w-3.5 h-3.5" /> },
+          ]}
+        />
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-60 w-full" />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="No treatments match your filter"
+            description="Try clearing your search or create a new clinical treatment protocol."
+            actionLabel="Reset Filters"
+            onAction={() => {
+              setSearch('');
+              setCategoryFilter('ALL');
+            }}
+          />
+        </Card>
+      ) : view === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {filtered.map((t) => {
+            const margin = getMargin(t);
+            return (
+              <Card
+                key={t.id}
+                hoverable
+                onClick={() => navigate(`/treatments/${t.id}`)}
+                className="flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-medium text-[#F5A623]">{t.category}</div>
+                      <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mt-0.5 leading-snug">
+                        {t.name}
+                      </h3>
+                    </div>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Toggle
+                        size="sm"
+                        checked={t.active}
+                        disabled={!can('treatments', 'edit')}
+                        onChange={() => toggleTreatmentActive(t.id)}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-xs text-[var(--muted)] leading-relaxed line-clamp-2">
+                    {t.description}
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--border)]">
+                    <div>
+                      <div className="text-[11px] text-[var(--muted)]">Starting At</div>
+                      <div className="font-serif-display text-xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
+                        {formatCurrency(t.monthlyPrice)}
+                        <span className="text-xs font-sans font-normal text-[var(--muted)]">/mo</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-[var(--muted)]">Gross Margin</div>
+                      <div className="text-sm font-semibold text-[#3DDC97] tabular-nums mt-1.5">
+                        {margin.marginPercent.toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-[var(--muted)]">Medications</div>
+                      <div className="text-sm font-semibold text-[var(--text)] tabular-nums mt-1.5">
+                        {t.medications.length} active
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-3 border-t border-[var(--border)]">
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <Building2 className="w-3.5 h-3.5 text-[#F5A623]" />
+                      {t.assignedPharmacyIds.length} Pharmacies
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <MapPin className="w-3.5 h-3.5 text-[#F5A623]" />
+                      {t.availableStates.length} States
+                    </span>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card padding="none">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--elevated)]/45 text-xs text-[var(--muted)]">
+                  <th className="px-5 py-3.5">Treatment</th>
+                  <th className="px-4 py-3.5">Category</th>
+                  <th className="px-4 py-3.5 text-right">Monthly / Qtr</th>
+                  <th className="px-4 py-3.5 text-right">Margin</th>
+                  <th className="px-4 py-3.5">Coverage</th>
+                  <th className="px-5 py-3.5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {filtered.map((t) => {
+                  const margin = getMargin(t);
+                  return (
+                    <tr
+                      key={t.id}
+                      onClick={() => navigate(`/treatments/${t.id}`)}
+                      className="hover:bg-[var(--elevated)]/65 cursor-pointer transition-colors"
+                    >
+                      <td className="px-5 py-3.5">
+                        <div className="font-medium text-[var(--text)]">{t.name}</div>
+                        <div className="text-xs text-[var(--muted)]">
+                          {t.medications.length} med(s) · {t.variants.length} dosage tiers
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs">{t.category}</td>
+                      <td className="px-4 py-3.5 text-right tabular-nums">
+                        <div className="font-semibold">{formatCurrency(t.monthlyPrice)}/mo</div>
+                        <div className="text-xs text-[var(--muted)]">
+                          {formatCurrency(t.quarterlyPrice)}/qtr
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-semibold text-[#3DDC97] tabular-nums">
+                        {margin.marginPercent.toFixed(1)}%
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-[var(--muted)] tabular-nums">
+                        {t.assignedPharmacyIds.length} pharmacies · {t.availableStates.length} states
+                      </td>
+                      <td
+                        className="px-5 py-3.5 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Toggle
+                          size="sm"
+                          checked={t.active}
+                          disabled={!can('treatments', 'edit')}
+                          onChange={() => toggleTreatmentActive(t.id)}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* CSV Import Modal */}
+      <Modal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        size="xl"
+        title="Import Treatments & Medications (CSV)"
+        subtitle="Upload a CSV catalog file to preview, validate errors, and bulk import protocols."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setImportOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={validRows.length === 0}
+              onClick={handleConfirmImport}
+            >
+              Confirm Import ({validRows.length} Valid)
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          {/* Drag and Drop Zone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) handleFileUpload(file);
+            }}
+            className={`rounded-[14px] border-2 border-dashed p-8 text-center transition-colors ${
+              dragActive
+                ? 'border-[#F5A623] bg-[#F5A623]/10'
+                : 'border-[var(--border)] bg-[var(--elevated)]/40'
+            }`}
+          >
+            <FileSpreadsheet className="w-9 h-9 text-[#F5A623] mx-auto mb-3" />
+            <div className="text-sm font-medium text-[var(--text)]">
+              {fileName ? `Loaded: ${fileName}` : 'Drag & drop your treatments CSV file here'}
+            </div>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Columns: Name, Category, MonthlyPrice, QuarterlyPrice, MedicationName, MedicationCost
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <label className="inline-flex items-center px-3.5 py-2 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] hover:border-[#F5A623] text-xs font-medium cursor-pointer">
+                Browse CSV File
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFileUpload(f);
+                  }}
+                />
+              </label>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleCsvText(SAMPLE_CSV, 'becoming-sample-catalog.csv')}
+              >
+                Load Sample CSV (with Validation Demo)
+              </Button>
+            </div>
+          </div>
+
+          {/* Preview & Validation Table */}
+          {parsedRows.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[#3DDC97] font-medium">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {validRows.length} valid rows ready
+                  </span>
+                  {errorRowCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5 text-[#FF5C6C] font-medium">
+                      <AlertCircle className="w-4 h-4" />
+                      {errorRowCount} row(s) with validation errors (will be skipped)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-[12px] border border-[var(--border)] overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-[var(--elevated)]/60 border-b border-[var(--border)] text-[var(--muted)]">
+                      <th className="px-3 py-2.5">Row</th>
+                      <th className="px-3 py-2.5">Treatment Name</th>
+                      <th className="px-3 py-2.5">Category</th>
+                      <th className="px-3 py-2.5 text-right">Monthly</th>
+                      <th className="px-3 py-2.5">Medication</th>
+                      <th className="px-3 py-2.5">Validation</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {parsedRows.map((row) => {
+                      const hasErr = row.errors.length > 0;
+                      return (
+                        <tr
+                          key={row.rowIndex}
+                          className={hasErr ? 'bg-[#FF5C6C]/8' : ''}
+                        >
+                          <td className="px-3 py-2.5 tabular-nums text-[var(--muted)]">
+                            #{row.rowIndex}
+                          </td>
+                          <td className="px-3 py-2.5 font-medium text-[var(--text)]">
+                            {row.name || '—'}
+                          </td>
+                          <td className="px-3 py-2.5">{row.category || '—'}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums">
+                            {formatCurrency(row.monthlyPrice)}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            {row.medicationName || '—'} ({formatCurrency(row.medicationCost)})
+                          </td>
+                          <td className="px-3 py-2.5">
+                            {hasErr ? (
+                              <span className="text-[#FF5C6C] font-medium">
+                                {row.errors.join('; ')}
+                              </span>
+                            ) : (
+                              <Badge variant="success">Valid</Badge>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
+    </PageTransition>
+  );
+};
