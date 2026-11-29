@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '../../utils/format';
@@ -22,9 +22,14 @@ export const Drawer: React.FC<DrawerProps> = ({
   children,
   footer,
 }) => {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     if (open) {
       document.addEventListener('keydown', handleKey);
@@ -34,7 +39,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       document.removeEventListener('keydown', handleKey);
       document.body.style.overflow = '';
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const widthClass = {
     md: 'max-w-md',
@@ -57,7 +62,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
+            className="fixed inset-0 bg-[rgba(12,17,23,0.55)] backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ x: '100%' }}
@@ -65,13 +70,13 @@ export const Drawer: React.FC<DrawerProps> = ({
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
             className={cn(
-              'relative z-10 w-full h-full bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col',
+              'relative z-10 w-full h-full bg-[var(--surface)] border-l border-[var(--border)] shadow-[0_24px_64px_rgba(15,23,42,0.28)] flex flex-col',
               widthClass
             )}
           >
-            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[var(--border)] shrink-0">
+            <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-5 border-b border-[var(--border)] shrink-0">
               <div className="min-w-0">
-                <h3 className="font-serif-display text-xl font-semibold text-[var(--text)] truncate">
+                <h3 className="text-lg font-semibold tracking-tight text-[var(--text)] truncate">
                   {title}
                 </h3>
                 {subtitle && (
@@ -82,14 +87,14 @@ export const Drawer: React.FC<DrawerProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="p-2 rounded-[10px] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5">{children}</div>
             {footer && (
-              <div className="px-6 py-4 border-t border-[var(--border)] flex items-center justify-end gap-3 bg-[var(--elevated)]/40 shrink-0">
+              <div className="px-5 sm:px-6 py-4 border-t border-[var(--border)] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 bg-[var(--elevated)]/50 shrink-0">
                 {footer}
               </div>
             )}

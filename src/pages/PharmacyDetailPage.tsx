@@ -58,34 +58,34 @@ export const PharmacyDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/pharmacies')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[#F5A623] mb-3 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] mb-3 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Pharmacy Network
         </button>
 
         <Card>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div className="min-w-0">
               <div className="flex items-center gap-3">
-                <span className="font-mono text-xs text-[#F5A623]">{pharmacy.code}</span>
+                <span className="font-mono text-xs text-[var(--accent)]">{pharmacy.code}</span>
                 <Badge variant={getStatusBadgeVariant(pharmacy.status)}>{pharmacy.status}</Badge>
               </div>
-              <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)] mt-1">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)] mt-1">
                 {pharmacy.name}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
                 <span>Lead: {pharmacy.contactName}</span>
                 <span className="inline-flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Mail className="w-3.5 h-3.5 text-[var(--muted)]" />
                   {pharmacy.email}
                 </span>
                 <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Phone className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Phone className="w-3.5 h-3.5 text-[var(--muted)]" />
                   {pharmacy.phone}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <MapPin className="w-3.5 h-3.5 text-[var(--muted)]" />
                   {pharmacy.city}, {pharmacy.state}
                 </span>
               </div>
@@ -95,25 +95,25 @@ export const PharmacyDetailPage: React.FC = () => {
           <div className="mt-6 pt-5 border-t border-[var(--border)] grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
               <div className="text-xs text-[var(--muted)]">Orders Fulfilled</div>
-              <div className="font-serif-display text-2xl font-semibold tabular-nums mt-0.5">
+              <div className="text-2xl font-semibold tabular-nums mt-0.5">
                 {pharmacy.ordersHandled.toLocaleString()}
               </div>
             </div>
             <div>
               <div className="text-xs text-[var(--muted)]">Avg Fulfillment SLA</div>
-              <div className="font-serif-display text-2xl font-semibold text-gold-gradient tabular-nums mt-0.5">
+              <div className="text-2xl font-semibold text-gold-gradient tabular-nums mt-0.5">
                 {pharmacy.avgFulfillmentHours} hrs
               </div>
             </div>
             <div>
               <div className="text-xs text-[var(--muted)]">On-Time Rate</div>
-              <div className="font-serif-display text-2xl font-semibold text-[#3DDC97] tabular-nums mt-0.5">
+              <div className="text-2xl font-semibold text-[#3DDC97] tabular-nums mt-0.5">
                 {pharmacy.onTimeRate}%
               </div>
             </div>
             <div>
               <div className="text-xs text-[var(--muted)]">Licensed States</div>
-              <div className="font-serif-display text-2xl font-semibold tabular-nums mt-0.5">
+              <div className="text-2xl font-semibold tabular-nums mt-0.5">
                 {pharmacy.licensedStates.length} / 50
               </div>
             </div>
@@ -123,7 +123,7 @@ export const PharmacyDetailPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7">
-          <h2 className="font-serif-display text-xl font-semibold text-[var(--text)] mb-1">
+          <h2 className="text-xl font-semibold text-[var(--text)] mb-1">
             Monthly Fulfillment Volume
           </h2>
           <p className="text-xs text-[var(--muted)] mb-5">
@@ -162,7 +162,7 @@ export const PharmacyDetailPage: React.FC = () => {
         </Card>
 
         <Card className="lg:col-span-5 space-y-4">
-          <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
+          <h2 className="text-xl font-semibold text-[var(--text)]">
             Assigned Clinical Treatments ({assignedTreatments.length})
           </h2>
           <div className="space-y-2.5">
@@ -171,7 +171,7 @@ export const PharmacyDetailPage: React.FC = () => {
                 key={t.id}
                 type="button"
                 onClick={() => navigate(`/treatments/${t.id}`)}
-                className="w-full p-3 rounded-[12px] bg-[var(--elevated)]/60 border border-[var(--border)] hover:border-[#F5A623]/50 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                className="w-full p-3 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] hover:border-[var(--border)] text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-[var(--text)] truncate">{t.name}</div>
@@ -189,7 +189,7 @@ export const PharmacyDetailPage: React.FC = () => {
       {/* Routed Orders */}
       <Card padding="none">
         <div className="px-6 py-4 border-b border-[var(--border)]">
-          <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+          <h2 className="text-lg font-semibold text-[var(--text)]">
             Recent Routed Orders ({routedOrders.length})
           </h2>
         </div>

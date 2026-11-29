@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowDown,
@@ -16,7 +16,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
-import { useSimulatedLoading } from '../hooks/useSimulatedLoading';
 import { US_STATES } from '../data/mockData';
 import type { Pharmacy, PharmacyStatus, RoutingRule } from '../types';
 import { PageTransition } from '../components/ui/PageTransition';
@@ -28,17 +27,22 @@ import { Modal } from '../components/ui/Modal';
 import { Toggle } from '../components/ui/Toggle';
 import { Skeleton } from '../components/ui/Skeleton';
 import { cn } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 export const PharmaciesPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loading } = useSimulatedLoading(500);
 
   const pharmacies = useAppStore((s) => s.pharmacies);
+  const pharmaciesLoading = useAppStore((s) => s.pharmaciesLoading);
+  const fetchPharmacies = useAppStore((s) => s.fetchPharmacies);
   const treatments = useAppStore((s) => s.treatments);
+  const fetchTreatments = useAppStore((s) => s.fetchTreatments);
   const routingRules = useAppStore((s) => s.routingRules);
   const addPharmacy = useAppStore((s) => s.addPharmacy);
   const updatePharmacy = useAppStore((s) => s.updatePharmacy);
   const togglePharmacyState = useAppStore((s) => s.togglePharmacyState);
+  const authMode = useAppStore((s) => s.authMode);
+  const loading = pharmaciesLoading;
   const addRoutingRule = useAppStore((s) => s.addRoutingRule);
   const updateRoutingRule = useAppStore((s) => s.updateRoutingRule);
   const deleteRoutingRule = useAppStore((s) => s.deleteRoutingRule);
@@ -79,6 +83,12 @@ export const PharmaciesPage: React.FC = () => {
 
   // Matrix Region Filter
   const [matrixRegion, setMatrixRegion] = useState<'ALL' | 'West' | 'Midwest' | 'South' | 'Northeast'>('South');
+  const [savingPh, setSavingPh] = useState(false);
+
+  useEffect(() => {
+    void fetchPharmacies();
+    void fetchTreatments();
+  }, [fetchPharmacies, fetchTreatments, authMode]);
 
   const sortedRules = useMemo(
     () => [...routingRules].sort((a, b) => a.priority - b.priority),
@@ -134,12 +144,21 @@ export const PharmaciesPage: React.FC = () => {
   const handleSavePharmacy = (e: React.FormEvent) => {
     e.preventDefault();
     if (!phForm.name.trim()) return;
-    if (editingPhId) {
-      updatePharmacy(editingPhId, phForm);
-    } else {
-      addPharmacy(phForm);
-    }
-    setPhModalOpen(false);
+    setSavingPh(true);
+    void (async () => {
+      try {
+        if (editingPhId) {
+          await updatePharmacy(editingPhId, phForm);
+        } else {
+          await addPharmacy(phForm);
+        }
+        setPhModalOpen(false);
+      } catch {
+        // toast in store
+      } finally {
+        setSavingPh(false);
+      }
+    })();
   };
 
   const handleSaveRule = (e: React.FormEvent) => {
@@ -175,17 +194,17 @@ export const PharmaciesPage: React.FC = () => {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
             Pharmacy Fulfillment Network
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Manage 503A/503B compounding partners, intelligent order routing rules, and state licensure coverage.
+            Compounding partners, routing rules, and state licensure coverage.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {can('pharmacies', 'create') && activeTab === 'routing' && (
             <Button
               variant="primary"
@@ -255,7 +274,7 @@ export const PharmaciesPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-mono text-[11px] text-[#F5A623]">{ph.code}</span>
-                      <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] truncate mt-0.5">
+                      <h3 className="text-lg font-semibold text-[var(--text)] truncate mt-0.5">
                         {ph.name}
                       </h3>
                       <div className="text-xs text-[var(--muted)] mt-0.5">
@@ -269,7 +288,7 @@ export const PharmaciesPage: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--border)]">
                   <div>
                     <div className="text-[11px] text-[var(--muted)]">Orders</div>
-                    <div className="font-serif-display text-xl font-semibold tabular-nums mt-0.5">
+                    <div className="text-xl font-semibold tabular-nums mt-0.5">
                       {ph.ordersHandled.toLocaleString()}
                     </div>
                   </div>
@@ -277,7 +296,7 @@ export const PharmaciesPage: React.FC = () => {
                     <div className="text-[11px] text-[var(--muted)]">Avg SLA</div>
                     <div
                       className={cn(
-                        'font-serif-display text-xl font-semibold tabular-nums mt-0.5',
+                        'text-xl font-semibold tabular-nums mt-0.5',
                         ph.avgFulfillmentHours > 24 ? 'text-[#FF5C6C]' : 'text-[#3DDC97]'
                       )}
                     >
@@ -286,7 +305,7 @@ export const PharmaciesPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[11px] text-[var(--muted)]">States</div>
-                    <div className="font-serif-display text-xl font-semibold tabular-nums mt-0.5">
+                    <div className="text-xl font-semibold tabular-nums mt-0.5">
                       {ph.licensedStates.length}
                     </div>
                   </div>
@@ -377,7 +396,7 @@ export const PharmaciesPage: React.FC = () => {
                 </div>
 
                 {/* Visual Logic Strip */}
-                <div className="flex flex-wrap items-center gap-2 text-xs p-3 rounded-[10px] bg-[var(--elevated)]/65 border border-[var(--border)]">
+                <div className="flex flex-wrap items-center gap-2 text-xs p-3 rounded-lg bg-[var(--elevated)]/65 border border-[var(--border)]">
                   <span className="font-semibold text-[#F5A623]">IF</span>
                   <span className="px-2 py-1 rounded-md bg-[var(--surface)] border border-[var(--border)]">
                     State = <strong>{rule.conditionState}</strong>
@@ -406,7 +425,7 @@ export const PharmaciesPage: React.FC = () => {
                 <Sparkles className="w-3.5 h-3.5" />
                 Routing Engine Simulator
               </div>
-              <h3 className="font-serif-display text-xl font-semibold text-[var(--text)] mt-1">
+              <h3 className="text-xl font-semibold text-[var(--text)] mt-1">
                 Test Order Dispatch
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -417,35 +436,37 @@ export const PharmaciesPage: React.FC = () => {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs text-[var(--muted)] mb-1">Patient State</label>
-                <select
+                <Select
                   value={simState}
                   onChange={(e) => setSimState(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {US_STATES.map((s) => (
                     <option key={s.code} value={s.code}>
                       {s.name} ({s.code})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs text-[var(--muted)] mb-1">Treatment Protocol</label>
-                <select
+                <Select
                   value={simTreatmentId}
                   onChange={(e) => setSimTreatmentId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {treatments.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
-            <div className="p-4 rounded-[12px] bg-[var(--elevated)]/80 border border-[var(--border)] space-y-2.5 text-xs">
+            <div className="p-4 rounded-lg bg-[var(--elevated)]/80 border border-[var(--border)] space-y-2.5 text-xs">
               {simulatedMatch ? (
                 <>
                   <div className="text-[var(--muted)]">
@@ -480,7 +501,7 @@ export const PharmaciesPage: React.FC = () => {
         <Card padding="none">
           <div className="p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 Interactive State Licensure Matrix
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -494,7 +515,7 @@ export const PharmaciesPage: React.FC = () => {
                   type="button"
                   onClick={() => setMatrixRegion(reg)}
                   className={cn(
-                    'px-3 py-1.5 rounded-[8px] text-xs font-medium cursor-pointer transition-colors',
+                    'px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors',
                     matrixRegion === reg
                       ? 'bg-gold-gradient text-[#16120B]'
                       : 'bg-[var(--elevated)] text-[var(--muted)] hover:text-[var(--text)]'
@@ -543,10 +564,10 @@ export const PharmaciesPage: React.FC = () => {
                             onClick={() => togglePharmacyState(ph.id, st.code)}
                             aria-label={`${ph.name} ${st.code} ${active ? 'licensed' : 'not licensed'}`}
                             className={cn(
-                              'w-8 h-8 rounded-[8px] inline-flex items-center justify-center transition-all cursor-pointer disabled:cursor-default',
+                              'w-8 h-8 rounded-md inline-flex items-center justify-center transition-all cursor-pointer disabled:cursor-default',
                               active
                                 ? 'bg-[#F5A623]/20 text-[#F5A623] border border-[#F5A623]/50 hover:bg-[#F5A623]/30'
-                                : 'bg-[var(--elevated)]/60 text-transparent border border-[var(--border)] hover:border-[#F5A623]/40'
+                                : 'bg-[var(--elevated)]/60 text-transparent border border-[var(--border)] hover:border-[var(--border)]'
                             )}
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -578,7 +599,7 @@ export const PharmaciesPage: React.FC = () => {
                 value={phForm.name}
                 onChange={(e) => setPhForm({ ...phForm, name: e.target.value })}
                 placeholder="Aurelia Compounding Pharmacy"
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
             <div>
@@ -588,28 +609,29 @@ export const PharmaciesPage: React.FC = () => {
                 value={phForm.code}
                 onChange={(e) => setPhForm({ ...phForm, code: e.target.value.toUpperCase() })}
                 placeholder="AUR-FL"
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm font-mono text-[var(--text)]"
+                className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm font-mono text-[var(--text)]"
               />
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Status</label>
-              <select
+              <Select
                 value={phForm.status}
                 onChange={(e) => setPhForm({ ...phForm, status: e.target.value as PharmacyStatus })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 <option value="Active">Active</option>
                 <option value="Onboarding">Onboarding</option>
                 <option value="Low Activity">Low Activity</option>
                 <option value="Paused">Paused</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Primary Pharmacist / Contact</label>
               <input
                 value={phForm.contactName}
                 onChange={(e) => setPhForm({ ...phForm, contactName: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
             <div>
@@ -617,7 +639,7 @@ export const PharmaciesPage: React.FC = () => {
               <input
                 value={phForm.phone}
                 onChange={(e) => setPhForm({ ...phForm, phone: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -626,7 +648,7 @@ export const PharmaciesPage: React.FC = () => {
                 type="email"
                 value={phForm.email}
                 onChange={(e) => setPhForm({ ...phForm, email: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
             <div>
@@ -634,22 +656,23 @@ export const PharmaciesPage: React.FC = () => {
               <input
                 value={phForm.city}
                 onChange={(e) => setPhForm({ ...phForm, city: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Home State</label>
-              <select
+              <Select
                 value={phForm.state}
                 onChange={(e) => setPhForm({ ...phForm, state: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 {US_STATES.map((s) => (
                   <option key={s.code} value={s.code}>
                     {s.name} ({s.code})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">
@@ -657,7 +680,7 @@ export const PharmaciesPage: React.FC = () => {
               Cancel
             </Button>
             <Button type="submit" variant="primary">
-              {editingPhId ? 'Save Pharmacy' : 'Create Pharmacy'}
+              {savingPh ? 'Saving…' : editingPhId ? 'Save Pharmacy' : 'Create Pharmacy'}
             </Button>
           </div>
         </form>
@@ -678,16 +701,17 @@ export const PharmaciesPage: React.FC = () => {
               value={ruleForm.name}
               onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })}
               placeholder="e.g. Florida Semaglutide Direct"
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">IF State =</label>
-              <select
+              <Select
                 value={ruleForm.conditionState}
                 onChange={(e) => setRuleForm({ ...ruleForm, conditionState: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 <option value="ALL">Any State (ALL)</option>
                 {US_STATES.map((s) => (
@@ -695,16 +719,17 @@ export const PharmaciesPage: React.FC = () => {
                     {s.code} — {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">AND Treatment =</label>
-              <select
+              <Select
                 value={ruleForm.conditionTreatmentId}
                 onChange={(e) =>
                   setRuleForm({ ...ruleForm, conditionTreatmentId: e.target.value })
                 }
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 <option value="ALL">Any Treatment (ALL)</option>
                 {treatments.map((t) => (
@@ -712,41 +737,43 @@ export const PharmaciesPage: React.FC = () => {
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Route To Primary</label>
-              <select
+              <Select
                 value={ruleForm.primaryPharmacyId}
                 onChange={(e) =>
                   setRuleForm({ ...ruleForm, primaryPharmacyId: e.target.value })
                 }
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 {pharmacies.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Fallback Pharmacy</label>
-              <select
+              <Select
                 value={ruleForm.fallbackPharmacyId}
                 onChange={(e) =>
                   setRuleForm({ ...ruleForm, fallbackPharmacyId: e.target.value })
                 }
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 {pharmacies.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">

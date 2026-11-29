@@ -14,6 +14,7 @@ import { FilterChips, type ActiveFilterChip } from '../components/ui/FilterChips
 import { DataTable, type ColumnDef } from '../components/ui/DataTable';
 import { Modal } from '../components/ui/Modal';
 import { formatCurrency, formatDate } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'Pending',
@@ -202,18 +203,19 @@ export const OrdersPage: React.FC = () => {
       render: (o) => (
         <div onClick={(e) => e.stopPropagation()}>
           {can('orders', 'edit') ? (
-            <select
+            <Select
               aria-label={`Change status for ${o.id}`}
               value={o.status}
               onChange={(e) => updateOrderStatus(o.id, e.target.value as OrderStatus)}
-              className="h-8 px-2.5 rounded-[8px] bg-[var(--elevated)] border border-[var(--border)] text-xs font-medium text-[var(--text)] focus:border-[#F5A623] focus:outline-none cursor-pointer"
+              size="sm"
+              className="w-auto min-w-[120px]"
             >
               {ORDER_STATUSES.map((st) => (
                 <option key={st} value={st}>
                   {st}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <Badge variant={getStatusBadgeVariant(o.status)}>{o.status}</Badge>
           )}
@@ -254,13 +256,13 @@ export const OrdersPage: React.FC = () => {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
             Order Management
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Track clinical approvals, pharmacy dispatch routing, cold-chain shipments, and patient deliveries.
+            Clinical approvals, pharmacy dispatch, and patient deliveries.
           </p>
         </div>
 
@@ -284,11 +286,12 @@ export const OrdersPage: React.FC = () => {
           placeholder="Search order ID, patient, treatment, or pharmacy..."
           className="w-full sm:w-72"
         />
-        <select
+        <Select
           aria-label="Filter by order status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All Statuses</option>
           {ORDER_STATUSES.map((st) => (
@@ -296,12 +299,13 @@ export const OrdersPage: React.FC = () => {
               {st}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filter by pharmacy"
           value={pharmacyFilter}
           onChange={(e) => setPharmacyFilter(e.target.value)}
-          className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All Pharmacies</option>
           {pharmacies.map((ph) => (
@@ -309,12 +313,13 @@ export const OrdersPage: React.FC = () => {
               {ph.name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filter by treatment"
           value={treatmentFilter}
           onChange={(e) => setTreatmentFilter(e.target.value)}
-          className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All Treatments</option>
           {treatments.map((tr) => (
@@ -322,12 +327,13 @@ export const OrdersPage: React.FC = () => {
               {tr.name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filter by state"
           value={stateFilter}
           onChange={(e) => setStateFilter(e.target.value)}
-          className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All States</option>
           {US_STATES.map((s) => (
@@ -335,7 +341,7 @@ export const OrdersPage: React.FC = () => {
               {s.code}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <FilterChips chips={filterChips} onClearAll={clearAll} />
@@ -361,50 +367,53 @@ export const OrdersPage: React.FC = () => {
         <form onSubmit={handleCreateOrder} className="space-y-4">
           <div>
             <label className="block text-xs text-[var(--muted)] mb-1">Patient</label>
-            <select
+            <Select
               value={newOrderForm.patientId}
               onChange={(e) => setNewOrderForm({ ...newOrderForm, patientId: e.target.value })}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              size="md"
+              className="w-full"
             >
               {patients.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.firstName} {p.lastName} ({p.state})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs text-[var(--muted)] mb-1">Treatment</label>
-            <select
+            <Select
               value={newOrderForm.treatmentId}
               onChange={(e) => setNewOrderForm({ ...newOrderForm, treatmentId: e.target.value })}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              size="md"
+              className="w-full"
             >
               {treatments.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name} (${t.monthlyPrice}/mo · ${t.quarterlyPrice}/qtr)
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Fulfillment Pharmacy</label>
-              <select
+              <Select
                 value={newOrderForm.pharmacyId}
                 onChange={(e) => setNewOrderForm({ ...newOrderForm, pharmacyId: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 {pharmacies.map((ph) => (
                   <option key={ph.id} value={ph.id}>
                     {ph.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] mb-1">Billing Cycle</label>
-              <select
+              <Select
                 value={newOrderForm.billingCycle}
                 onChange={(e) =>
                   setNewOrderForm({
@@ -412,11 +421,12 @@ export const OrdersPage: React.FC = () => {
                     billingCycle: e.target.value as 'Monthly' | 'Quarterly',
                   })
                 }
-                className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="md"
+                className="w-full"
               >
                 <option value="Monthly">Monthly</option>
                 <option value="Quarterly">Quarterly</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">

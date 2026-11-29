@@ -28,6 +28,7 @@ import { Stepper } from '../components/ui/Stepper';
 import { Dropdown } from '../components/ui/Dropdown';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { formatDate } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 interface PatientFormState {
   firstName: string;
@@ -364,17 +365,17 @@ export const PatientsPage: React.FC = () => {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
             Patient Directory
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Manage B2C and B2B clinical members, active treatment protocols, and care history.
+            B2C and B2B members, treatment protocols, and care history.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="secondary"
             size="md"
@@ -489,25 +490,27 @@ export const PatientsPage: React.FC = () => {
         <div className="space-y-5">
           <div>
             <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">Status</label>
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              size="md"
+              className="w-full"
             >
               <option value="ALL">All Statuses</option>
               <option value="Active">Active</option>
               <option value="Pending">Pending</option>
               <option value="Inactive">Inactive</option>
               <option value="Flagged">Flagged</option>
-            </select>
+            </Select>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">State</label>
-            <select
+            <Select
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              size="md"
+              className="w-full"
             >
               <option value="ALL">All States</option>
               {US_STATES.map((s) => (
@@ -515,17 +518,18 @@ export const PatientsPage: React.FC = () => {
                   {s.name} ({s.code})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
               Assigned Treatment
             </label>
-            <select
+            <Select
               value={treatmentFilter}
               onChange={(e) => setTreatmentFilter(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              size="md"
+              className="w-full"
             >
               <option value="ALL">All Treatments</option>
               {treatments.map((t) => (
@@ -533,22 +537,23 @@ export const PatientsPage: React.FC = () => {
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
               Acquisition Source (B2C / B2B)
             </label>
-            <select
+            <Select
               value={channelFilter}
               onChange={(e) => setChannelFilter(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              size="md"
+              className="w-full"
             >
               <option value="ALL">All Sources</option>
               <option value="B2C Direct">B2C Direct</option>
               <option value="B2B Partner">B2B Partner</option>
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -559,7 +564,7 @@ export const PatientsPage: React.FC = () => {
               type="date"
               value={dateJoinedFrom}
               onChange={(e) => setDateJoinedFrom(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
             />
           </div>
         </div>
@@ -606,7 +611,7 @@ export const PatientsPage: React.FC = () => {
           />
 
           {formError && (
-            <div className="p-3 rounded-[10px] bg-[#FF5C6C]/12 border border-[#FF5C6C]/30 text-xs text-[#FF5C6C]">
+            <div className="p-3 rounded-lg bg-[#FF5C6C]/12 border border-[#FF5C6C]/30 text-xs text-[#FF5C6C]">
               {formError}
             </div>
           )}
@@ -621,7 +626,7 @@ export const PatientsPage: React.FC = () => {
                   value={form.firstName}
                   onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                   placeholder="Camille"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -632,7 +637,7 @@ export const PatientsPage: React.FC = () => {
                   value={form.lastName}
                   onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                   placeholder="Laurent"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -644,7 +649,7 @@ export const PatientsPage: React.FC = () => {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="patient@example.com"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -655,23 +660,24 @@ export const PatientsPage: React.FC = () => {
                   type="date"
                   value={form.dob}
                   onChange={(e) => setForm({ ...form, dob: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Gender
                 </label>
-                <select
+                <Select
                   value={form.gender}
                   onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
                   <option value="Non-binary">Non-binary</option>
                   <option value="Not specified">Prefer not to say</option>
-                </select>
+                </Select>
               </div>
             </div>
           )}
@@ -686,7 +692,7 @@ export const PatientsPage: React.FC = () => {
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="(305) 555-0192"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -697,7 +703,7 @@ export const PatientsPage: React.FC = () => {
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   placeholder="1420 Brickell Bay Dr, Apt 18B"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -708,7 +714,7 @@ export const PatientsPage: React.FC = () => {
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
                   placeholder="Miami"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -716,17 +722,18 @@ export const PatientsPage: React.FC = () => {
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                     State
                   </label>
-                  <select
+                  <Select
                     value={form.state}
                     onChange={(e) => setForm({ ...form, state: e.target.value })}
-                    className="w-full h-10 px-2.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                    size="md"
+                    className="w-full"
                   >
                     {US_STATES.map((s) => (
                       <option key={s.code} value={s.code}>
                         {s.code}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
@@ -736,7 +743,7 @@ export const PatientsPage: React.FC = () => {
                     value={form.zip}
                     onChange={(e) => setForm({ ...form, zip: e.target.value })}
                     placeholder="33131"
-                    className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                    className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                   />
                 </div>
               </div>
@@ -749,48 +756,51 @@ export const PatientsPage: React.FC = () => {
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Assigned Clinical Treatment
                 </label>
-                <select
+                <Select
                   value={form.assignedTreatmentId}
                   onChange={(e) => setForm({ ...form, assignedTreatmentId: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {treatments.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name} ({t.category} — ${t.monthlyPrice}/mo)
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                     Patient Status
                   </label>
-                  <select
+                  <Select
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value as PatientStatus })}
-                    className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                    size="md"
+                    className="w-full"
                   >
                     <option value="Active">Active</option>
                     <option value="Pending">Pending</option>
                     <option value="Inactive">Inactive</option>
                     <option value="Flagged">Flagged</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                     Acquisition Channel
                   </label>
-                  <select
+                  <Select
                     value={form.channel}
                     onChange={(e) =>
                       setForm({ ...form, channel: e.target.value as AcquisitionChannel })
                     }
-                    className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                    size="md"
+                    className="w-full"
                   >
                     <option value="B2C Direct">B2C Direct</option>
                     <option value="B2B Partner">B2B Partner</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
               {form.channel === 'B2B Partner' && (
@@ -802,7 +812,7 @@ export const PatientsPage: React.FC = () => {
                     value={form.partnerName}
                     onChange={(e) => setForm({ ...form, partnerName: e.target.value })}
                     placeholder="Equinox Executive Wellness"
-                    className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                    className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                   />
                 </div>
               )}
@@ -811,7 +821,7 @@ export const PatientsPage: React.FC = () => {
 
           {step === 3 && (
             <div className="rounded-[14px] bg-[var(--elevated)]/60 border border-[var(--border)] p-5 space-y-4 text-sm">
-              <div className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <div className="text-lg font-semibold text-[var(--text)]">
                 Review Enrollment Summary
               </div>
               <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-xs">

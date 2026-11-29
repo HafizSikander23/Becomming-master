@@ -23,8 +23,8 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'rounded-[16px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]',
-        hoverable && 'card-gold-hover cursor-pointer',
+        'rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]',
+        hoverable && 'card-quiet-hover cursor-pointer',
         padClass,
         className
       )}

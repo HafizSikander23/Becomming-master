@@ -29,11 +29,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       size="sm"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto">
             Cancel
           </Button>
           <Button
             variant={variant}
+            className="w-full sm:w-auto"
             onClick={() => {
               onConfirm();
               onClose();
@@ -44,18 +45,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </>
       }
     >
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3.5">
         <div
-          className={`w-11 h-11 rounded-[12px] flex items-center justify-center shrink-0 ${
+          className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
             variant === 'danger'
-              ? 'bg-[#FF5C6C]/14 text-[#FF5C6C]'
-              : 'bg-[#F5A623]/14 text-[#F5A623]'
+              ? 'bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] text-[var(--status-danger)]'
+              : 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] text-[var(--accent)]'
           }`}
         >
           <AlertTriangle className="w-5 h-5" />
         </div>
-        <div>
-          <h4 className="font-serif-display text-lg font-semibold text-[var(--text)]">{title}</h4>
+        <div className="min-w-0 pt-0.5">
+          <h4 className="text-base font-semibold tracking-tight text-[var(--text)]">{title}</h4>
           <p className="mt-1.5 text-sm text-[var(--muted)] leading-relaxed">{description}</p>
         </div>
       </div>

@@ -9,15 +9,19 @@ import {
   ChevronLeft,
   ChevronRight,
   Command,
+  CreditCard,
   FlaskConical,
+  Handshake,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   Search,
   Settings,
   Shield,
   ShoppingBag,
+  Stethoscope,
   Sun,
   UserPlus,
   Users,
@@ -60,6 +64,7 @@ export const PortalLayout: React.FC = () => {
   const orders = useAppStore((s) => s.orders);
   const leads = useAppStore((s) => s.leads);
   const alerts = useAppStore((s) => s.alerts);
+  const messageThreads = useAppStore((s) => s.messageThreads);
   const notifications = useAppStore((s) => s.notifications);
   const markNotificationRead = useAppStore((s) => s.markNotificationRead);
   const markAllNotificationsRead = useAppStore((s) => s.markAllNotificationsRead);
@@ -93,11 +98,12 @@ export const PortalLayout: React.FC = () => {
   ).length;
   const newLeadCount = leads.filter((l) => l.stage === 'New').length;
   const openAlertCount = alerts.filter((a) => a.status === 'open').length;
+  const unreadMessageCount = messageThreads.reduce((sum, t) => sum + t.unread, 0);
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
 
   const navItems: NavConfig[] = useMemo(() => {
     const all: NavConfig[] = [
-      { label: 'Dashboard', path: '/', module: 'dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" /> },
+      { label: 'Dashboard', path: '/dashboard', module: 'dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" /> },
       {
         label: 'Command Center',
         path: '/command-center',
@@ -127,15 +133,32 @@ export const PortalLayout: React.FC = () => {
         icon: <FlaskConical className="w-[18px] h-[18px]" />,
       },
       { label: 'Pharmacies', path: '/pharmacies', module: 'pharmacies', icon: <Building2 className="w-[18px] h-[18px]" /> },
+      { label: 'Partners', path: '/partners', module: 'partners', icon: <Handshake className="w-[18px] h-[18px]" /> },
+      {
+        label: 'Providers',
+        path: '/providers',
+        module: 'providers',
+        icon: <Stethoscope className="w-[18px] h-[18px]" />,
+      },
+      {
+        label: 'Messenger',
+        path: '/messenger',
+        module: 'messenger',
+        icon: <MessageSquare className="w-[18px] h-[18px]" />,
+        badgeCount: unreadMessageCount,
+      },
+      { label: 'Payments', path: '/payments', module: 'payments', icon: <CreditCard className="w-[18px] h-[18px]" /> },
       { label: 'Settings', path: '/settings', module: 'settings', icon: <Settings className="w-[18px] h-[18px]" /> },
     ];
     return all.filter((item) => can(item.module, 'view'));
-  }, [can, openAlertCount, newLeadCount, pendingOrderCount]);
+  }, [can, openAlertCount, newLeadCount, pendingOrderCount, unreadMessageCount]);
 
   // Dynamic Breadcrumb
   const breadcrumbs = useMemo(() => {
     const segs = location.pathname.split('/').filter(Boolean);
-    if (segs.length === 0) return [{ label: 'Dashboard', path: '/' }];
+    if (segs.length === 0 || (segs.length === 1 && segs[0] === 'dashboard')) {
+      return [{ label: 'Dashboard', path: '/dashboard' }];
+    }
     const map: Record<string, string> = {
       'command-center': 'Command Center',
       patients: 'Patients',
@@ -143,6 +166,10 @@ export const PortalLayout: React.FC = () => {
       orders: 'Orders',
       treatments: 'Treatments & Medications',
       pharmacies: 'Pharmacies',
+      partners: 'Partners',
+      providers: 'Providers',
+      messenger: 'Messenger',
+      payments: 'Payments',
       settings: 'Settings',
       new: 'New',
     };
@@ -168,7 +195,7 @@ export const PortalLayout: React.FC = () => {
       >
         <button
           type="button"
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/dashboard')}
           className="focus:outline-none cursor-pointer"
           aria-label="Go to BECOMING Dashboard"
         >
@@ -180,7 +207,7 @@ export const PortalLayout: React.FC = () => {
             type="button"
             onClick={toggleSidebar}
             aria-label="Collapse sidebar"
-            className="hidden lg:flex w-8 h-8 rounded-[9px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer"
+            className="hidden lg:flex w-8 h-8 rounded-md items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -195,7 +222,7 @@ export const PortalLayout: React.FC = () => {
               type="button"
               onClick={toggleSidebar}
               aria-label="Expand sidebar"
-              className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -207,15 +234,15 @@ export const PortalLayout: React.FC = () => {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Primary navigation">
         {navItems.map((item) => {
           const isActive =
-            item.path === '/'
-              ? location.pathname === '/'
+            item.path === '/dashboard'
+              ? location.pathname === '/dashboard'
               : location.pathname.startsWith(item.path);
 
           const linkContent = (
             <NavLink
               to={item.path}
               className={cn(
-                'relative flex items-center gap-3 rounded-[10px] transition-colors group select-none',
+                'relative flex items-center gap-3 rounded-lg transition-colors group select-none',
                 isCompact ? 'justify-center h-11 w-11 mx-auto' : 'px-3.5 py-2.5',
                 isActive
                   ? 'text-[var(--text)] font-medium'
@@ -226,20 +253,20 @@ export const PortalLayout: React.FC = () => {
                 <motion.span
                   layoutId="sidebar-active-indicator"
                   transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-                  className="absolute inset-0 rounded-[10px] bg-[#F5A623]/12 border border-[#F5A623]/30"
+                  className="absolute inset-0 rounded-xl bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] border border-[color-mix(in_srgb,var(--accent)_22%,transparent)]"
                 />
               )}
               {isActive && !isCompact && (
                 <motion.span
                   layoutId="sidebar-active-gold-bar"
                   transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-gold-gradient"
+                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent)]"
                 />
               )}
               <span
                 className={cn(
                   'relative z-10 shrink-0 transition-colors',
-                  isActive ? 'text-[#F5A623]' : 'group-hover:text-[#F5A623]'
+                  isActive ? 'text-[var(--accent)]' : 'group-hover:text-[var(--text)]'
                 )}
               >
                 {item.icon}
@@ -248,14 +275,14 @@ export const PortalLayout: React.FC = () => {
                 <>
                   <span className="relative z-10 text-sm truncate flex-1">{item.label}</span>
                   {item.badgeCount !== undefined && item.badgeCount > 0 && (
-                    <span className="relative z-10 px-2 py-0.5 text-[11px] font-semibold tabular-nums rounded-[7px] bg-[#F5A623]/16 text-[#F5A623]">
+                    <span className="relative z-10 px-2 py-0.5 text-[11px] font-semibold tabular-nums rounded-full bg-[var(--primary)] text-[#16120B]">
                       {item.badgeCount}
                     </span>
                   )}
                 </>
               )}
               {isCompact && item.badgeCount !== undefined && item.badgeCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F5A623]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--accent)]" />
               )}
             </NavLink>
           );
@@ -298,14 +325,14 @@ export const PortalLayout: React.FC = () => {
                   type="button"
                   onClick={handleLogout}
                   aria-label="Sign out"
-                  className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[var(--muted)] hover:text-[#FF5C6C] hover:bg-[#FF5C6C]/10 transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-[#FF5C6C] hover:bg-[#FF5C6C]/10 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </Tooltip>
             </div>
           ) : (
-            <div className="rounded-[12px] bg-[var(--elevated)]/70 border border-[var(--border)] p-3">
+            <div className="rounded-lg bg-[var(--elevated)]/70 border border-[var(--border)] p-3">
               <div className="flex items-center gap-2.5">
                 <Avatar name={currentUser.name} initials={currentUser.avatarInitials} gold size="sm" />
                 <div className="min-w-0 flex-1">
@@ -337,13 +364,13 @@ export const PortalLayout: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg)] text-[var(--text)]">
+    <div className="h-screen overflow-hidden flex bg-[var(--bg)] text-[var(--text)]">
       {/* Desktop Animated Collapsible Sidebar */}
       <motion.aside
         initial={false}
         animate={{ width: collapsed ? 80 : 280 }}
         transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-        className="hidden lg:block shrink-0 bg-[var(--surface)] border-r border-[var(--border)] sticky top-0 h-screen z-30 overflow-visible"
+        className="hidden lg:block shrink-0 bg-[var(--surface)] border-r border-[var(--border)] h-full z-30 overflow-hidden"
       >
         {renderSidebarContent(collapsed)}
       </motion.aside>
@@ -381,15 +408,15 @@ export const PortalLayout: React.FC = () => {
       </AnimatePresence>
 
       {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Sticky Glass Top Bar */}
-        <header className="sticky top-0 z-20 h-[68px] glass-surface border-b border-[var(--border)] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <div className="flex-1 min-h-0 flex flex-col min-w-0">
+        {/* Top Bar — fixed within shell, does not scroll */}
+        <header className="shrink-0 z-20 h-[68px] glass-surface border-b border-[var(--border)] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 rounded-[10px] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] cursor-pointer"
+              className="lg:hidden p-2 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -422,11 +449,11 @@ export const PortalLayout: React.FC = () => {
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Open global search"
-              className="h-9 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] hover:border-[#F5A623]/50 text-xs text-[var(--muted)] flex items-center gap-2.5 transition-colors cursor-pointer"
+              className="h-9 px-3 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--elevated)] text-xs text-[var(--muted)] flex items-center gap-2.5 transition-colors cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-[#F5A623]" />
+              <Search className="w-3.5 h-3.5 text-[var(--muted)]" />
               <span className="hidden md:inline whitespace-nowrap">Search patients, orders, leads...</span>
-              <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] font-medium text-[var(--muted)]">
+              <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[var(--elevated)] border border-[var(--border)] text-[10px] font-medium text-[var(--muted)]">
                 <Command className="w-2.5 h-2.5" />K
               </kbd>
             </button>
@@ -436,7 +463,7 @@ export const PortalLayout: React.FC = () => {
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              className="w-9 h-9 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] hover:border-[#F5A623]/50 flex items-center justify-center text-[var(--muted)] hover:text-[#F5A623] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--elevated)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -447,11 +474,11 @@ export const PortalLayout: React.FC = () => {
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
                 aria-label="Notifications"
-                className="relative w-9 h-9 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] hover:border-[#F5A623]/50 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                className="relative w-9 h-9 rounded-lg bg-[var(--elevated)] border border-[var(--border)] hover:border-[var(--border)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-gradient text-[#16120B] text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {unreadNotifCount}
                   </span>
                 )}
@@ -464,7 +491,7 @@ export const PortalLayout: React.FC = () => {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.16 }}
-                    className="absolute right-0 mt-2 w-[340px] max-w-[90vw] rounded-[16px] bg-[var(--surface)] border border-[var(--border)] shadow-2xl overflow-hidden z-40"
+                    className="absolute right-0 mt-2 w-[340px] max-w-[90vw] rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl overflow-hidden z-40"
                   >
                     <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
                       <span className="text-sm font-semibold text-[var(--text)]">Notifications</span>
@@ -472,7 +499,7 @@ export const PortalLayout: React.FC = () => {
                         <button
                           type="button"
                           onClick={markAllNotificationsRead}
-                          className="text-xs text-[#F5A623] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-xs text-[var(--accent)] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <CheckCheck className="w-3.5 h-3.5" />
                           Mark all read
@@ -491,13 +518,13 @@ export const PortalLayout: React.FC = () => {
                           }}
                           className={cn(
                             'w-full px-4 py-3 text-left hover:bg-[var(--elevated)]/70 transition-colors flex items-start gap-3 cursor-pointer',
-                            !n.read && 'bg-[#F5A623]/5'
+                            !n.read && 'bg-[var(--accent)]/5'
                           )}
                         >
                           <span
                             className={cn(
                               'mt-1.5 w-2 h-2 rounded-full shrink-0',
-                              !n.read ? 'bg-[#F5A623]' : 'bg-transparent border border-[var(--border)]'
+                              !n.read ? 'bg-[var(--accent)]' : 'bg-transparent border border-[var(--border)]'
                             )}
                           />
                           <div className="min-w-0 flex-1">
@@ -521,7 +548,7 @@ export const PortalLayout: React.FC = () => {
                           setNotifOpen(false);
                           navigate('/command-center');
                         }}
-                        className="text-xs font-medium text-[#F5A623] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                       >
                         Open Command Center
                       </button>
@@ -538,7 +565,7 @@ export const PortalLayout: React.FC = () => {
                   type="button"
                   onClick={() => setProfileMenuOpen((o) => !o)}
                   aria-label="Account and role switcher"
-                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-[10px] hover:bg-[var(--elevated)] transition-colors cursor-pointer"
+                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-lg hover:bg-[var(--elevated)] transition-colors cursor-pointer"
                 >
                   <Avatar name={currentUser.name} initials={currentUser.avatarInitials} gold size="sm" />
                   <div className="hidden sm:block text-left">
@@ -570,7 +597,7 @@ export const PortalLayout: React.FC = () => {
                       </div>
 
                       <div className="px-3.5 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
-                        <Shield className="w-3 h-3 text-[#F5A623]" />
+                        <Shield className="w-3 h-3 text-[var(--accent)]" />
                         Demo Role Switcher
                       </div>
                       <div className="px-1.5 space-y-0.5">
@@ -585,9 +612,9 @@ export const PortalLayout: React.FC = () => {
                                 setProfileMenuOpen(false);
                               }}
                               className={cn(
-                                'w-full px-2.5 py-2 rounded-[9px] text-left flex items-center justify-between text-xs transition-colors cursor-pointer',
+                                'w-full px-2.5 py-2 rounded-md text-left flex items-center justify-between text-xs transition-colors cursor-pointer',
                                 active
-                                  ? 'bg-[#F5A623]/14 text-[#F5A623] font-semibold'
+                                  ? 'bg-[var(--accent)]/14 text-[var(--accent)] font-semibold'
                                   : 'text-[var(--text)] hover:bg-[var(--elevated)]'
                               )}
                             >
@@ -607,7 +634,7 @@ export const PortalLayout: React.FC = () => {
                               setProfileMenuOpen(false);
                               navigate('/settings');
                             }}
-                            className="w-full px-2.5 py-2 rounded-[9px] text-left text-xs text-[var(--text)] hover:bg-[var(--elevated)] flex items-center gap-2 cursor-pointer"
+                            className="w-full px-2.5 py-2 rounded-md text-left text-xs text-[var(--text)] hover:bg-[var(--elevated)] flex items-center gap-2 cursor-pointer"
                           >
                             <Settings className="w-3.5 h-3.5 text-[var(--muted)]" />
                             Platform Settings
@@ -616,7 +643,7 @@ export const PortalLayout: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="w-full px-2.5 py-2 rounded-[9px] text-left text-xs text-[#FF5C6C] hover:bg-[#FF5C6C]/10 flex items-center gap-2 cursor-pointer"
+                          className="w-full px-2.5 py-2 rounded-md text-left text-xs text-[#FF5C6C] hover:bg-[#FF5C6C]/10 flex items-center gap-2 cursor-pointer"
                         >
                           <LogOut className="w-3.5 h-3.5" />
                           Sign Out / Login View
@@ -630,9 +657,11 @@ export const PortalLayout: React.FC = () => {
           </div>
         </header>
 
-        {/* Main Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
-          <Outlet />
+        {/* Main Viewport — only this region scrolls */}
+        <main className="flex-1 min-h-0 overflow-y-auto">
+          <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+            <Outlet />
+          </div>
         </main>
       </div>
 

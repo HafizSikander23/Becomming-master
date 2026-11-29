@@ -25,6 +25,7 @@ import { Drawer } from '../components/ui/Drawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Skeleton } from '../components/ui/Skeleton';
 import { cn, formatCurrency, formatDateTime, formatRelativeTime } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 const STAGES: LeadStage[] = [
   'New',
@@ -256,17 +257,17 @@ export const LeadsPage: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
             Leads & Acquisition Pipeline
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Drag prospective telehealth members across consultation stages or convert directly to active patients.
+            Move prospects through consultation stages or convert them to patients.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Tabs
             variant="segmented"
             layoutId="leads-view-toggle"
@@ -298,11 +299,12 @@ export const LeadsPage: React.FC = () => {
           placeholder="Search leads by name, email, or treatment..."
           className="w-full sm:w-72"
         />
-        <select
+        <Select
           aria-label="Filter by source"
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All Sources</option>
           {SOURCES.map((s) => (
@@ -310,12 +312,13 @@ export const LeadsPage: React.FC = () => {
               {s}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filter by owner"
           value={ownerFilter}
           onChange={(e) => setOwnerFilter(e.target.value)}
-          className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All Owners</option>
           {owners.map((o) => (
@@ -323,13 +326,14 @@ export const LeadsPage: React.FC = () => {
               {o}
             </option>
           ))}
-        </select>
+        </Select>
         {viewMode === 'table' && (
-          <select
+          <Select
             aria-label="Filter by stage"
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
-            className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+            size="md"
+            className="w-full sm:w-auto sm:min-w-[160px]"
           >
             <option value="ALL">All Stages</option>
             {STAGES.map((st) => (
@@ -337,7 +341,7 @@ export const LeadsPage: React.FC = () => {
                 {st}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
 
@@ -373,7 +377,7 @@ export const LeadsPage: React.FC = () => {
                     setDraggedId(null);
                   }}
                   className={cn(
-                    'w-[295px] shrink-0 rounded-[16px] bg-[var(--surface)] border transition-colors flex flex-col max-h-[72vh]',
+                    'w-[295px] shrink-0 rounded-xl bg-[var(--surface)] border transition-colors flex flex-col max-h-[72vh]',
                     isDropTarget
                       ? 'border-[#F5A623] bg-[#F5A623]/6'
                       : 'border-[var(--border)]'
@@ -399,7 +403,7 @@ export const LeadsPage: React.FC = () => {
                   {/* Cards */}
                   <div className="p-3 space-y-3 overflow-y-auto flex-1">
                     {stageLeads.length === 0 ? (
-                      <div className="py-10 text-center text-xs text-[var(--muted)] border border-dashed border-[var(--border)] rounded-[12px]">
+                      <div className="py-10 text-center text-xs text-[var(--muted)] border border-dashed border-[var(--border)] rounded-lg">
                         Drop leads here
                       </div>
                     ) : (
@@ -414,7 +418,7 @@ export const LeadsPage: React.FC = () => {
                           }}
                           onClick={() => openLeadDetail(lead)}
                           className={cn(
-                            'rounded-[12px] bg-[var(--elevated)]/70 border border-[var(--border)] p-3.5 cursor-pointer card-gold-hover space-y-2.5',
+                            'rounded-lg bg-[var(--elevated)]/70 border border-[var(--border)] p-3.5 cursor-pointer card-gold-hover space-y-2.5',
                             draggedId === lead.id && 'opacity-50'
                           )}
                         >
@@ -546,7 +550,7 @@ export const LeadsPage: React.FC = () => {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Genevieve Mercer"
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -558,7 +562,7 @@ export const LeadsPage: React.FC = () => {
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -568,46 +572,48 @@ export const LeadsPage: React.FC = () => {
                 <input
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Pipeline Stage
                 </label>
-                <select
+                <Select
                   value={form.stage}
                   onChange={(e) => setForm({ ...form, stage: e.target.value as LeadStage })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {STAGES.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Source
                 </label>
-                <select
+                <Select
                   value={form.source}
                   onChange={(e) => setForm({ ...form, source: e.target.value as LeadSource })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {SOURCES.map((s) => (
                     <option key={s} value={s}>
                       {s}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Interested Treatment
                 </label>
-                <select
+                <Select
                   value={form.interestedTreatmentId}
                   onChange={(e) => {
                     const tr = treatments.find((t) => t.id === e.target.value);
@@ -617,46 +623,49 @@ export const LeadsPage: React.FC = () => {
                       estimatedValue: tr ? tr.quarterlyPrice : form.estimatedValue,
                     });
                   }}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {treatments.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   State
                 </label>
-                <select
+                <Select
                   value={form.state}
                   onChange={(e) => setForm({ ...form, state: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {US_STATES.map((s) => (
                     <option key={s.code} value={s.code}>
                       {s.name} ({s.code})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Assigned Owner
                 </label>
-                <select
+                <Select
                   value={form.ownerName}
                   onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   {owners.map((o) => (
                     <option key={o} value={o}>
                       {o}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
@@ -668,7 +677,7 @@ export const LeadsPage: React.FC = () => {
                   max={100}
                   value={form.score}
                   onChange={(e) => setForm({ ...form, score: Number(e.target.value) })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] tabular-nums"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] tabular-nums"
                 />
               </div>
               <div>
@@ -680,7 +689,7 @@ export const LeadsPage: React.FC = () => {
                   min={0}
                   value={form.estimatedValue}
                   onChange={(e) => setForm({ ...form, estimatedValue: Number(e.target.value) })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] tabular-nums"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] tabular-nums"
                 />
               </div>
             </div>
@@ -697,7 +706,7 @@ export const LeadsPage: React.FC = () => {
           {drawerMode === 'view' && activeLead && (
             <>
               <div className="border-t border-[var(--border)] pt-5 space-y-3">
-                <h4 className="font-serif-display text-base font-semibold text-[var(--text)]">
+                <h4 className="text-base font-semibold text-[var(--text)]">
                   Concierge Notes ({activeLead.notes.length})
                 </h4>
                 {can('leads', 'edit') && (
@@ -706,7 +715,7 @@ export const LeadsPage: React.FC = () => {
                       value={noteInput}
                       onChange={(e) => setNoteInput(e.target.value)}
                       placeholder="Add outreach note or follow-up detail..."
-                      className="flex-1 h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                      className="flex-1 h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                     />
                     <Button type="submit" variant="secondary" size="md" leftIcon={<Send className="w-3.5 h-3.5" />}>
                       Add
@@ -717,7 +726,7 @@ export const LeadsPage: React.FC = () => {
                   {activeLead.notes.map((n) => (
                     <div
                       key={n.id}
-                      className="p-3 rounded-[10px] bg-[var(--elevated)]/60 border border-[var(--border)] text-xs"
+                      className="p-3 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] text-xs"
                     >
                       <div className="flex items-center justify-between text-[var(--muted)] mb-1">
                         <span className="font-semibold text-[var(--text)]">{n.author}</span>
@@ -731,7 +740,7 @@ export const LeadsPage: React.FC = () => {
 
               {activeLead.activity.length > 0 && (
                 <div className="border-t border-[var(--border)] pt-5 space-y-3">
-                  <h4 className="font-serif-display text-base font-semibold text-[var(--text)]">
+                  <h4 className="text-base font-semibold text-[var(--text)]">
                     Activity Log
                   </h4>
                   <div className="space-y-3">
@@ -749,7 +758,7 @@ export const LeadsPage: React.FC = () => {
               )}
 
               {activeLead.stage === 'Converted' && (
-                <div className="p-4 rounded-[12px] bg-[#3DDC97]/10 border border-[#3DDC97]/30 flex items-center justify-between">
+                <div className="p-4 rounded-lg bg-[#3DDC97]/10 border border-[#3DDC97]/30 flex items-center justify-between">
                   <div className="text-xs text-[#3DDC97] font-medium">
                     This lead has been converted to an active patient.
                   </div>

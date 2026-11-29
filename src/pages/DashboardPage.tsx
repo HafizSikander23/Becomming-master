@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  ArrowUpRight,
   Clock,
   DollarSign,
   FlaskConical,
@@ -16,12 +15,7 @@ import {
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
@@ -55,15 +49,65 @@ const RANGE_LABELS: { id: DateRangePreset; label: string }[] = [
   { id: 'custom', label: 'Custom' },
 ];
 
-const DONUT_COLORS: Record<string, string> = {
-  Pending: '#FFB020',
-  'Under Review': '#F5A623',
-  Approved: '#3DDC97',
-  'Sent to Pharmacy': '#5CA8FF',
-  Shipped: '#8B7CFF',
-  Delivered: '#22C58B',
-  Cancelled: '#FF5C6C',
-  Refunded: '#8B8A94',
+/** Tessic palette: orange accent, forest green, soft neutrals */
+const STATUS_COLORS: Record<string, string> = {
+  Pending: '#FF5C2A',
+  'Under Review': '#F59E7A',
+  Approved: '#1A3D32',
+  'Sent to Pharmacy': '#4B7A68',
+  Shipped: '#7FA392',
+  Delivered: '#B9CFC4',
+  Cancelled: '#D64545',
+  Refunded: '#B3ADA3',
+};
+
+const PLAN_MIX = [
+  { label: 'Monthly', share: 46, color: 'var(--primary)' },
+  { label: 'Quarterly', share: 31, color: 'var(--accent)' },
+  { label: 'Annual', share: 23, color: '#B9CFC4' },
+];
+
+const CHART_METRIC_LABEL = {
+  revenue: 'MRR',
+  orders: 'Orders',
+  patients: 'New Patients',
+} as const;
+
+const MONO_LABEL = 'font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]';
+
+const CardHeader: React.FC<{
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+}> = ({ title, subtitle, action }) => (
+  <div className="flex items-start justify-between gap-3 mb-5">
+    <div className="min-w-0">
+      <h2 className="text-base font-semibold tracking-tight text-[var(--text)]">{title}</h2>
+      {subtitle && <p className="text-xs text-[var(--muted)] mt-0.5">{subtitle}</p>}
+    </div>
+    {action}
+  </div>
+);
+
+const LinkButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({
+  onClick,
+  children,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="shrink-0 text-xs font-medium text-[var(--primary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+  >
+    {children} <span aria-hidden="true">↗</span>
+  </button>
+);
+
+const tooltipStyle: React.CSSProperties = {
+  backgroundColor: 'var(--surface)',
+  border: '1px solid var(--border)',
+  borderRadius: '12px',
+  color: 'var(--text)',
+  fontSize: '12px',
 };
 
 export const DashboardPage: React.FC = () => {
@@ -73,7 +117,7 @@ export const DashboardPage: React.FC = () => {
   const leads = useAppStore((s) => s.leads);
   const orders = useAppStore((s) => s.orders);
   const treatments = useAppStore((s) => s.treatments);
-  const pharmacies = useAppStore((s) => s.pharmacies);
+  const partners = useAppStore((s) => s.partners);
   const auditLogs = useAppStore((s) => s.auditLogs);
   const can = useAppStore((s) => s.can);
 
@@ -136,46 +180,47 @@ export const DashboardPage: React.FC = () => {
     });
   }, [dateRange]);
 
-  const weeklyBarData = useMemo(() => {
-    const scale = dateRange === 'quarter' ? 2.4 : dateRange === 'today' ? 0.25 : 1;
-    return [
-      { day: 'Mon', current: Math.round(142 * scale), previous: Math.round(118 * scale) },
-      { day: 'Tue', current: Math.round(168 * scale), previous: Math.round(144 * scale) },
-      { day: 'Wed', current: Math.round(194 * scale), previous: Math.round(161 * scale) },
-      { day: 'Thu', current: Math.round(181 * scale), previous: Math.round(170 * scale) },
-      { day: 'Fri', current: Math.round(215 * scale), previous: Math.round(184 * scale) },
-      { day: 'Sat', current: Math.round(129 * scale), previous: Math.round(112 * scale) },
-      { day: 'Sun', current: Math.round(114 * scale), previous: Math.round(98 * scale) },
-    ];
-  }, [dateRange]);
+  const seriesTotal = useMemo(
+    () => areaSeries.reduce((sum, p) => sum + p[chartMetric], 0),
+    [areaSeries, chartMetric]
+  );
 
-  const funnelData = useMemo(() => {
-    const base = dateRange === 'today' ? 0.12 : mult;
-    const stages = [
-      { stage: 'New', count: Math.max(12, Math.round(640 * base)) },
-      { stage: 'Contacted', count: Math.max(9, Math.round(492 * base)) },
-      { stage: 'Qualified', count: Math.max(7, Math.round(358 * base)) },
-      { stage: 'Consultation', count: Math.max(5, Math.round(264 * base)) },
-      { stage: 'Converted', count: Math.max(4, Math.round(204 * base)) },
-    ];
-    const maxCount = stages[0].count;
-    return stages.map((s, idx) => ({
-      ...s,
-      widthPct: Math.max(18, Math.round((s.count / maxCount) * 100)),
-      convRate: idx === 0 ? 100 : Math.round((s.count / stages[idx - 1].count) * 100),
-    }));
-  }, [dateRange, mult]);
+  // Subscription health, derived from existing stats
+  const health = useMemo(() => {
+    const activePlans = Math.round(stats.totalPatients * 0.62);
+    const retention = Number(Math.min(97, 84 + stats.conversionRate * 0.28).toFixed(1));
+    const pendingRebills = stats.pendingOrders;
+    const rebillValue = Math.round(stats.revenue * 0.06);
+    const mrr = Math.round(stats.revenue / Math.max(mult, 0.08));
+    return { activePlans, retention, pendingRebills, rebillValue, mrr };
+  }, [stats, mult]);
+
+  const partnerRows = useMemo(
+    () => [...partners].sort((a, b) => b.monthlyRevenue - a.monthlyRevenue).slice(0, 6),
+    [partners]
+  );
+
+  const partnerTotals = useMemo(
+    () => ({
+      count: partners.length,
+      referred: partners.reduce((sum, p) => sum + p.patientsReferred, 0),
+      mrr: partners.reduce((sum, p) => sum + p.monthlyRevenue, 0),
+    }),
+    [partners]
+  );
 
   const orderStatusData = useMemo(() => {
     const counts: Record<string, number> = {};
     orders.forEach((o) => {
       counts[o.status] = (counts[o.status] || 0) + 1;
     });
-    return Object.entries(counts).map(([name, value]) => ({
-      name,
-      value: Math.max(value, Math.round(value * (dateRange === 'quarter' ? 4 : dateRange === '30d' ? 2 : 1))),
-      color: DONUT_COLORS[name] || '#8B8A94',
-    }));
+    return Object.entries(counts)
+      .map(([name, value]) => ({
+        name,
+        value: Math.max(value, Math.round(value * (dateRange === 'quarter' ? 4 : dateRange === '30d' ? 2 : 1))),
+        color: STATUS_COLORS[name] || '#B3ADA3',
+      }))
+      .sort((a, b) => b.value - a.value);
   }, [orders, dateRange]);
 
   const orderStatusTotal = orderStatusData.reduce((acc, d) => acc + d.value, 0);
@@ -190,52 +235,24 @@ export const DashboardPage: React.FC = () => {
     }));
   }, [treatments, mult]);
 
-  const revenueByState = useMemo(() => {
-    const raw = [
-      { code: 'FL', name: 'Florida', revenue: 112400 },
-      { code: 'TX', name: 'Texas', revenue: 98650 },
-      { code: 'CA', name: 'California', revenue: 91200 },
-      { code: 'NY', name: 'New York', revenue: 68400 },
-      { code: 'CO', name: 'Colorado', revenue: 42800 },
-      { code: 'AZ', name: 'Arizona', revenue: 34900 },
-    ];
-    const max = raw[0].revenue;
-    return raw.map((r) => ({
-      ...r,
-      revenue: Math.round(r.revenue * mult),
-      pct: Math.round((r.revenue / max) * 100),
-    }));
-  }, [mult]);
-
   const recentOrders = useMemo(() => orders.slice(0, 8), [orders]);
+  const pendingOrderCount = orders.filter((o) => o.status === 'Pending').length;
 
   return (
     <PageTransition className="space-y-6">
-      {/* Greeting Header + Date Selector + Quick Actions */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
-        <div>
-          <h1 className="font-serif-display text-3xl sm:text-[36px] font-semibold tracking-tight text-[var(--text)] leading-tight">
+      {/* Header */}
+      <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+        <div className="min-w-0">
+          <div className={MONO_LABEL}>Clinic overview</div>
+          <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--text)]">
             {greeting}, {firstName}
           </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-            <span>Executive Clinical & Fulfillment Overview</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">
-              Last updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            </span>
-            <button
-              type="button"
-              onClick={refresh}
-              aria-label="Refresh dashboard data"
-              className="inline-flex items-center gap-1 text-[#F5A623] hover:underline cursor-pointer ml-1"
-            >
-              <RefreshCw className={cn('w-3 h-3', loading && 'animate-spin')} />
-              Refresh
-            </button>
-          </div>
+          <p className="mt-1.5 text-sm text-[var(--muted)]">
+            Clinical, subscription and fulfillment performance across your network.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Tabs
             variant="segmented"
             layoutId="dashboard-range-tab"
@@ -250,7 +267,7 @@ export const DashboardPage: React.FC = () => {
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
                 aria-label="Start date"
-                className="h-9 px-2.5 rounded-[9px] bg-[var(--elevated)] border border-[var(--border)] text-[var(--text)]"
+                className="h-9 px-3 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]"
               />
               <span className="text-[var(--muted)]">to</span>
               <input
@@ -258,19 +275,29 @@ export const DashboardPage: React.FC = () => {
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
                 aria-label="End date"
-                className="h-9 px-2.5 rounded-[9px] bg-[var(--elevated)] border border-[var(--border)] text-[var(--text)]"
+                className="h-9 px-3 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]"
               />
             </div>
           )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={refresh}
+            aria-label="Refresh dashboard data"
+            leftIcon={<RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />}
+          >
+            Refresh
+          </Button>
         </div>
       </div>
 
-      {/* Quick Action Bar */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      {/* Quick actions */}
+      <div className="flex flex-wrap items-center gap-2">
         {can('patients', 'create') && (
           <Button
             variant="primary"
             size="sm"
+            withArrow
             leftIcon={<Plus className="w-4 h-4" />}
             onClick={() => navigate('/patients?action=new')}
           >
@@ -281,7 +308,7 @@ export const DashboardPage: React.FC = () => {
           <Button
             variant="secondary"
             size="sm"
-            leftIcon={<UserPlus className="w-4 h-4 text-[#F5A623]" />}
+            leftIcon={<UserPlus className="w-4 h-4 text-[var(--accent)]" />}
             onClick={() => navigate('/leads?action=new')}
           >
             Add Lead
@@ -291,7 +318,7 @@ export const DashboardPage: React.FC = () => {
           <Button
             variant="secondary"
             size="sm"
-            leftIcon={<FlaskConical className="w-4 h-4 text-[#F5A623]" />}
+            leftIcon={<FlaskConical className="w-4 h-4 text-[var(--accent)]" />}
             onClick={() => navigate('/treatments/new')}
           >
             New Treatment
@@ -300,14 +327,18 @@ export const DashboardPage: React.FC = () => {
         <Button
           variant="ghost"
           size="sm"
-          rightIcon={<ArrowUpRight className="w-4 h-4" />}
+          withArrow
           onClick={() => navigate('/orders?status=Pending')}
         >
-          View Pending Orders ({orders.filter((o) => o.status === 'Pending').length})
+          Pending orders ({pendingOrderCount})
         </Button>
+        <span className="ml-auto hidden md:inline font-mono text-[11px] tracking-wide text-[var(--muted)] tabular-nums">
+          UPDATED{' '}
+          {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+        </span>
       </div>
 
-      {/* 6 Animated KPI Stat Cards */}
+      {/* KPI row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
@@ -387,17 +418,23 @@ export const DashboardPage: React.FC = () => {
             ))}
       </div>
 
-      {/* Primary Charts Row: Large Gold Revenue Area Chart + Weekly Comparison Bar Chart */}
+      {/* Main grid: growth chart + subscription health */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <Card className="xl:col-span-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-5">
             <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
-                Growth & Recurring Velocity
+              <div className={MONO_LABEL}>Growth</div>
+              <h2 className="mt-1.5 text-base font-semibold tracking-tight text-[var(--text)]">
+                Recurring velocity
               </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">
-                B2C subscriptions and B2B executive partner billings
-              </p>
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="text-3xl font-semibold tracking-tight tabular-nums text-[var(--text)]">
+                  {chartMetric === 'revenue' ? formatCurrency(seriesTotal) : seriesTotal.toLocaleString()}
+                </span>
+                <span className="text-xs text-[var(--muted)]">
+                  {CHART_METRIC_LABEL[chartMetric]} in period
+                </span>
+              </div>
             </div>
             <Tabs
               variant="segmented"
@@ -405,7 +442,7 @@ export const DashboardPage: React.FC = () => {
               activeTab={chartMetric}
               onChange={(id) => setChartMetric(id as 'revenue' | 'orders' | 'patients')}
               tabs={[
-                { id: 'revenue', label: 'Revenue' },
+                { id: 'revenue', label: 'MRR' },
                 { id: 'orders', label: 'Orders' },
                 { id: 'patients', label: 'New Patients' },
               ]}
@@ -419,21 +456,21 @@ export const DashboardPage: React.FC = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={areaSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="goldAreaFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#F5A623" stopOpacity={0.38} />
-                      <stop offset="55%" stopColor="#FFD27A" stopOpacity={0.12} />
-                      <stop offset="100%" stopColor="#F5A623" stopOpacity={0} />
+                    <linearGradient id="accentAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.22} />
+                      <stop offset="65%" stopColor="var(--accent)" stopOpacity={0.06} />
+                      <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <CartesianGrid strokeDasharray="2 4" stroke="var(--border)" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: 'var(--muted)', fontSize: 12 }}
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: 'var(--muted)', fontSize: 12 }}
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) =>
@@ -441,31 +478,22 @@ export const DashboardPage: React.FC = () => {
                     }
                   />
                   <RechartsTooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '12px',
-                      color: 'var(--text)',
-                      fontSize: '12px',
-                    }}
+                    contentStyle={tooltipStyle}
+                    cursor={{ stroke: 'var(--primary)', strokeOpacity: 0.25, strokeDasharray: '3 3' }}
                     formatter={(val: unknown) => {
                       const num = Number(val ?? 0);
                       return [
                         chartMetric === 'revenue' ? formatCurrency(num) : num.toLocaleString(),
-                        chartMetric === 'revenue'
-                          ? 'Revenue'
-                          : chartMetric === 'orders'
-                          ? 'Orders'
-                          : 'New Patients',
+                        CHART_METRIC_LABEL[chartMetric],
                       ];
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey={chartMetric}
-                    stroke="#F5A623"
-                    strokeWidth={2.5}
-                    fill="url(#goldAreaFill)"
+                    stroke="var(--accent)"
+                    strokeWidth={2}
+                    fill="url(#accentAreaFill)"
                     animationDuration={1000}
                   />
                 </AreaChart>
@@ -474,198 +502,217 @@ export const DashboardPage: React.FC = () => {
           )}
         </Card>
 
-        <Card className="xl:col-span-4">
-          <div className="mb-6">
-            <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
-              Weekly Volume
-            </h2>
-            <p className="text-xs text-[var(--muted)] mt-0.5">
-              Current week vs. prior week fulfillment
-            </p>
-          </div>
+        <Card className="xl:col-span-4 flex flex-col">
+          <CardHeader
+            title="Subscription health"
+            subtitle="Active plans, retention and rebills"
+            action={<Badge variant="success">Healthy</Badge>}
+          />
+
           {loading ? (
             <Skeleton className="h-[300px] w-full" />
           ) : (
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={weeklyBarData} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fill: 'var(--muted)', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
+            <div className="flex-1 flex flex-col gap-5">
+              <div>
+                <div className={MONO_LABEL}>Active plans</div>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="text-3xl font-semibold tracking-tight tabular-nums text-[var(--text)]">
+                    {health.activePlans.toLocaleString()}
+                  </span>
+                  <span className="text-xs text-[var(--muted)]">
+                    {formatCurrency(health.mrr)} MRR
+                  </span>
+                </div>
+
+                <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
+                  {PLAN_MIX.map((p) => (
+                    <div
+                      key={p.label}
+                      style={{ width: `${p.share}%`, backgroundColor: p.color }}
+                      title={`${p.label} ${p.share}%`}
+                    />
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                  {PLAN_MIX.map((p) => (
+                    <span key={p.label} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
+                      {p.label} <span className="tabular-nums text-[var(--text)]">{p.share}%</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--border)] pt-4">
+                <div className="flex items-center justify-between">
+                  <span className={MONO_LABEL}>Retention · 90d</span>
+                  <span className="text-sm font-semibold tabular-nums text-[var(--text)]">
+                    {health.retention}%
+                  </span>
+                </div>
+                <div className="mt-2 h-2 rounded-full bg-[var(--elevated)] overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${health.retention}%` }}
+                    transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full rounded-full bg-[var(--primary)]"
                   />
-                  <YAxis
-                    tick={{ fill: 'var(--muted)', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <RechartsTooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '12px',
-                      color: 'var(--text)',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar
-                    dataKey="previous"
-                    name="Previous Week"
-                    fill="#8B8A94"
-                    fillOpacity={0.35}
-                    radius={[6, 6, 0, 0]}
-                    animationDuration={1000}
-                  />
-                  <Bar
-                    dataKey="current"
-                    name="Current Week"
-                    fill="#F5A623"
-                    radius={[6, 6, 0, 0]}
-                    animationDuration={1000}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--border)] pt-4 mt-auto">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className={MONO_LABEL}>Pending rebills</div>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="text-2xl font-semibold tracking-tight tabular-nums text-[var(--accent)]">
+                        {health.pendingRebills}
+                      </span>
+                      <span className="text-xs text-[var(--muted)] tabular-nums">
+                        ~{formatCurrency(health.rebillValue)} at risk
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    withArrow
+                    onClick={() => navigate('/orders?status=Pending')}
+                  >
+                    Review
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </Card>
       </div>
 
-      {/* Secondary Analytics Row: Leads Funnel + Orders by Status Donut */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-7">
-          <div className="flex items-center justify-between mb-6">
+      {/* Second row: partners table + order status */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <Card className="xl:col-span-8" padding="none">
+          <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
-                Leads Conversion Funnel
+              <div className={MONO_LABEL}>Partners</div>
+              <h2 className="mt-1.5 text-base font-semibold tracking-tight text-[var(--text)]">
+                Brands & referral partners
               </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">
-                Stage-to-stage progression across assessment & consult pipeline
-              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/leads')}
-              className="text-xs font-medium text-[#F5A623] hover:underline cursor-pointer"
-            >
-              Open Pipeline
-            </button>
+            {can('partners', 'view') && <LinkButton onClick={() => navigate('/partners')}>All partners</LinkButton>}
           </div>
 
           {loading ? (
-            <div className="space-y-4">
+            <div className="px-6 pb-6 space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
+          ) : partnerRows.length === 0 ? (
+            <div className="px-6 pb-8 text-sm text-[var(--muted)]">No partners yet.</div>
           ) : (
-            <div className="space-y-3.5">
-              {funnelData.map((step, idx) => (
-                <div key={step.stage} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[var(--text)]">{step.stage}</span>
-                    <div className="flex items-center gap-3 tabular-nums">
-                      <span className="font-semibold text-[var(--text)]">
-                        {step.count.toLocaleString()}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-y border-[var(--border)] bg-[var(--elevated)]/50 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    <th className="px-6 py-2.5 font-medium">Partner</th>
+                    <th className="px-4 py-2.5 font-medium">Status</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Patients referred</th>
+                    <th className="px-6 py-2.5 font-medium text-right">MRR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {partnerRows.map((p) => (
+                    <tr
+                      key={p.id}
+                      onClick={() => navigate('/partners')}
+                      className="hover:bg-[var(--elevated)]/60 transition-colors cursor-pointer"
+                    >
+                      <td className="px-6 py-3 whitespace-nowrap">
+                        <div className="font-medium text-[var(--text)]">{p.name}</div>
+                        <div className="text-xs text-[var(--muted)]">
+                          <span className="font-mono">{p.code}</span> · {p.tier}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <Badge variant={getStatusBadgeVariant(p.status)}>{p.status}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-[var(--text)]">
+                        {p.patientsReferred.toLocaleString()}
+                      </td>
+                      <td className="px-6 py-3 text-right font-semibold tabular-nums text-[var(--text)]">
+                        {formatCurrency(p.monthlyRevenue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-[var(--border)] bg-[var(--elevated)]/50 text-sm font-semibold">
+                    <td className="px-6 py-3 text-[var(--text)]">
+                      Total{' '}
+                      <span className="font-mono text-[11px] font-normal text-[var(--muted)]">
+                        · {partnerTotals.count} partners
                       </span>
-                      <span className="text-[var(--muted)] w-16 text-right">
-                        {idx === 0 ? '100% top' : `${step.convRate}% step`}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-7 rounded-[8px] bg-[var(--elevated)] overflow-hidden p-0.5">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${step.widthPct}%` }}
-                      transition={{ duration: 0.9, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                      className="h-full rounded-[6px] bg-gold-gradient"
-                      style={{ opacity: 1 - idx * 0.12 }}
-                    />
-                  </div>
-                </div>
-              ))}
+                    </td>
+                    <td className="px-4 py-3" />
+                    <td className="px-4 py-3 text-right tabular-nums text-[var(--text)]">
+                      {partnerTotals.referred.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-3 text-right tabular-nums text-[var(--primary)]">
+                      {formatCurrency(partnerTotals.mrr)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
           )}
         </Card>
 
-        <Card className="lg:col-span-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
-                Orders by Status
-              </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Live pipeline breakdown</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/orders')}
-              className="text-xs font-medium text-[#F5A623] hover:underline cursor-pointer"
-            >
-              All Orders
-            </button>
-          </div>
+        <Card className="xl:col-span-4">
+          <CardHeader
+            title="Orders by status"
+            subtitle={`${orderStatusTotal.toLocaleString()} orders in pipeline`}
+            action={<LinkButton onClick={() => navigate('/orders')}>All orders</LinkButton>}
+          />
 
           {loading ? (
             <Skeleton className="h-[260px] w-full" />
+          ) : orderStatusData.length === 0 ? (
+            <div className="text-sm text-[var(--muted)]">No orders yet.</div>
           ) : (
-            <div className="flex-1 flex flex-col sm:flex-row items-center gap-4">
-              <div className="relative w-full sm:w-52 h-52 shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={orderStatusData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={62}
-                      outerRadius={86}
-                      paddingAngle={3}
-                      stroke="none"
-                      animationDuration={1000}
-                    >
-                      {orderStatusData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <RechartsTooltip
-                      contentStyle={{
-                        backgroundColor: 'var(--surface)',
-                        border: '1px solid var(--border)',
-                        borderRadius: '10px',
-                        color: 'var(--text)',
-                        fontSize: '12px',
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="font-serif-display text-2xl font-semibold text-[var(--text)] tabular-nums">
-                    {orderStatusTotal}
-                  </span>
-                  <span className="text-[11px] text-[var(--muted)]">Total Orders</span>
-                </div>
+            <div className="space-y-4">
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
+                {orderStatusData.map((item) => (
+                  <div
+                    key={item.name}
+                    title={`${item.name}: ${item.value}`}
+                    style={{
+                      width: `${(item.value / Math.max(orderStatusTotal, 1)) * 100}%`,
+                      backgroundColor: item.color,
+                    }}
+                  />
+                ))}
               </div>
-
-              <div className="flex-1 w-full space-y-2">
+              <div className="divide-y divide-[var(--border)]">
                 {orderStatusData.map((item) => (
                   <button
                     key={item.name}
                     type="button"
                     onClick={() => navigate(`/orders?status=${encodeURIComponent(item.name)}`)}
-                    className="w-full flex items-center justify-between text-xs py-1 px-2 rounded-lg hover:bg-[var(--elevated)] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between text-sm py-2.5 hover:bg-[var(--elevated)]/60 transition-colors cursor-pointer rounded-lg px-1.5"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: item.color }}
                       />
                       <span className="text-[var(--text)] truncate">{item.name}</span>
                     </div>
-                    <span className="font-semibold text-[var(--text)] tabular-nums">
-                      {item.value}
-                    </span>
+                    <div className="flex items-center gap-3 tabular-nums">
+                      <span className="text-xs text-[var(--muted)]">
+                        {Math.round((item.value / Math.max(orderStatusTotal, 1)) * 100)}%
+                      </span>
+                      <span className="font-semibold text-[var(--text)] w-8 text-right">{item.value}</span>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -674,24 +721,14 @@ export const DashboardPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Tertiary Row: Top Treatments + Revenue by State + Pharmacy Performance */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-4">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
-                Top Treatments
-              </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Ranked by recurring revenue</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/treatments')}
-              className="text-xs text-[#F5A623] hover:underline cursor-pointer"
-            >
-              Catalog
-            </button>
-          </div>
+      {/* Third row: treatments, recent orders, activity */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <Card className="xl:col-span-3">
+          <CardHeader
+            title="Top treatments"
+            subtitle="Ranked by recurring revenue"
+            action={<LinkButton onClick={() => navigate('/treatments')}>Catalog</LinkButton>}
+          />
           {loading ? (
             <div className="space-y-4">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -705,20 +742,24 @@ export const DashboardPage: React.FC = () => {
                   key={t.id}
                   type="button"
                   onClick={() => navigate(`/treatments/${t.id}`)}
-                  className="w-full text-left group cursor-pointer"
+                  className="w-full text-left cursor-pointer group"
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
-                    <span className="font-medium text-[var(--text)] group-hover:text-[#F5A623] transition-colors truncate">
-                      {idx + 1}. {t.name}
+                    <span className="font-medium text-[var(--text)] truncate group-hover:text-[var(--primary)] transition-colors">
+                      <span className="font-mono text-[var(--muted)] mr-1.5">{String(idx + 1).padStart(2, '0')}</span>
+                      {t.name}
                     </span>
                     <span className="font-semibold text-[var(--text)] tabular-nums shrink-0">
                       {formatCurrency(t.scaledRevenue)}
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-[var(--elevated)] overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-[var(--elevated)] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gold-gradient"
-                      style={{ width: `${t.pct}%` }}
+                      className={cn(
+                        'h-full rounded-full',
+                        idx === 0 ? 'bg-[var(--accent)]' : 'bg-[var(--primary)]'
+                      )}
+                      style={{ width: `${t.pct}%`, opacity: idx === 0 ? 1 : 0.9 - idx * 0.12 }}
                     />
                   </div>
                 </button>
@@ -727,129 +768,17 @@ export const DashboardPage: React.FC = () => {
           )}
         </Card>
 
-        <Card className="lg:col-span-4">
-          <div className="flex items-center justify-between mb-5">
+        <Card className="xl:col-span-6" padding="none">
+          <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
-                Revenue by State
-              </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Top performing US telehealth markets</p>
+              <h2 className="text-base font-semibold tracking-tight text-[var(--text)]">Recent orders</h2>
+              <p className="text-xs text-[var(--muted)] mt-0.5">Latest 8 prescriptions & renewals</p>
             </div>
-          </div>
-          {loading ? (
-            <div className="space-y-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-8 w-full" />
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-3.5">
-              {revenueByState.map((st) => (
-                <div key={st.code} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[var(--text)]">
-                      {st.name} <span className="text-[var(--muted)]">({st.code})</span>
-                    </span>
-                    <span className="font-semibold text-[var(--text)] tabular-nums">
-                      {formatCurrency(st.revenue)}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-[var(--elevated)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#F5A623]"
-                      style={{ width: `${st.pct}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card className="lg:col-span-4">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
-                Pharmacy Performance
-              </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Fulfillment speed & volume</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/pharmacies')}
-              className="text-xs text-[#F5A623] hover:underline cursor-pointer"
-            >
-              Network
-            </button>
+            <LinkButton onClick={() => navigate('/orders')}>View all</LinkButton>
           </div>
 
           {loading ? (
-            <Skeleton className="h-[220px] w-full" />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-[var(--muted)]">
-                    <th className="pb-2.5 text-left font-medium">Pharmacy</th>
-                    <th className="pb-2.5 text-right font-medium">Fulfilled</th>
-                    <th className="pb-2.5 text-right font-medium">Avg SLA</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {pharmacies.slice(0, 5).map((ph) => (
-                    <tr
-                      key={ph.id}
-                      onClick={() => navigate(`/pharmacies/${ph.id}`)}
-                      className="hover:bg-[var(--elevated)]/60 transition-colors cursor-pointer"
-                    >
-                      <td className="py-2.5 pr-2">
-                        <div className="font-medium text-[var(--text)] truncate max-w-[155px]">
-                          {ph.name}
-                        </div>
-                        <div className="text-[11px] text-[var(--muted)]">
-                          {ph.state} · {ph.onTimeRate}% on-time
-                        </div>
-                      </td>
-                      <td className="py-2.5 text-right font-semibold tabular-nums text-[var(--text)]">
-                        {Math.round(ph.ordersHandled * (dateRange === 'today' ? 0.04 : mult * 0.35)).toLocaleString()}
-                      </td>
-                      <td className="py-2.5 text-right tabular-nums">
-                        <span
-                          className={
-                            ph.avgFulfillmentHours > 24
-                              ? 'text-[#FF5C6C] font-semibold'
-                              : 'text-[#3DDC97] font-medium'
-                          }
-                        >
-                          {ph.avgFulfillmentHours}h
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Bottom Row: Recent Orders (Last 8) + Recent Activity Timeline */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <Card className="xl:col-span-8" padding="none">
-          <div className="px-6 py-5 border-b border-[var(--border)] flex items-center justify-between">
-            <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
-                Recent Orders
-              </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Latest 8 patient prescriptions & renewals</p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/orders')}>
-              View All
-            </Button>
-          </div>
-
-          {loading ? (
-            <div className="p-6 space-y-3">
+            <div className="px-6 pb-6 space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
@@ -858,13 +787,12 @@ export const DashboardPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--elevated)]/40 text-xs text-[var(--muted)]">
-                    <th className="px-5 py-3 font-medium">Order ID</th>
-                    <th className="px-4 py-3 font-medium">Patient</th>
-                    <th className="px-4 py-3 font-medium">Treatment</th>
-                    <th className="px-4 py-3 font-medium text-right">Amount</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-5 py-3 font-medium text-right">Date</th>
+                  <tr className="border-y border-[var(--border)] bg-[var(--elevated)]/50 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    <th className="px-6 py-2.5 font-medium">Order</th>
+                    <th className="px-4 py-2.5 font-medium">Patient</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Amount</th>
+                    <th className="px-4 py-2.5 font-medium">Status</th>
+                    <th className="px-6 py-2.5 font-medium text-right">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -872,25 +800,24 @@ export const DashboardPage: React.FC = () => {
                     <tr
                       key={order.id}
                       onClick={() => navigate(`/orders/${order.id}`)}
-                      className="hover:bg-[var(--elevated)]/65 transition-colors cursor-pointer"
+                      className="hover:bg-[var(--elevated)]/60 transition-colors cursor-pointer"
                     >
-                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-[#F5A623] whitespace-nowrap">
+                      <td className="px-6 py-3 font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
                         {order.id}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <div className="font-medium text-[var(--text)]">{order.patientName}</div>
-                        <div className="text-xs text-[var(--muted)]">{order.patientState}</div>
+                        <div className="text-xs text-[var(--muted)] max-w-[180px] truncate">
+                          {order.treatmentName}
+                        </div>
                       </td>
-                      <td className="px-4 py-3.5 max-w-[220px] truncate text-xs text-[var(--text)]">
-                        {order.treatmentName}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-semibold tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
                         {formatCurrency(order.amount)}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge>
                       </td>
-                      <td className="px-5 py-3.5 text-right text-xs text-[var(--muted)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-3 text-right text-xs text-[var(--muted)] whitespace-nowrap tabular-nums">
                         {formatDate(order.createdAt)}
                       </td>
                     </tr>
@@ -901,24 +828,16 @@ export const DashboardPage: React.FC = () => {
           )}
         </Card>
 
-        <Card className="xl:col-span-4">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
-                Recent Activity
-              </h2>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Live administrative audit stream</p>
-            </div>
-            {can('settings', 'view') && (
-              <button
-                type="button"
-                onClick={() => navigate('/settings?tab=audit')}
-                className="text-xs text-[#F5A623] hover:underline cursor-pointer"
-              >
-                Full Log
-              </button>
-            )}
-          </div>
+        <Card className="xl:col-span-3">
+          <CardHeader
+            title="Recent activity"
+            subtitle="Administrative audit stream"
+            action={
+              can('settings', 'view') ? (
+                <LinkButton onClick={() => navigate('/settings?tab=audit')}>Full log</LinkButton>
+              ) : undefined
+            }
+          />
 
           {loading ? (
             <div className="space-y-4">
@@ -927,13 +846,13 @@ export const DashboardPage: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div className="relative pl-5 space-y-5 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[var(--border)]">
-              {auditLogs.slice(0, 7).map((entry) => (
+            <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--border)]">
+              {auditLogs.slice(0, 6).map((entry) => (
                 <div key={entry.id} className="relative">
-                  <span className="absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full bg-gold-gradient ring-4 ring-[var(--surface)]" />
+                  <span className="absolute -left-[20px] top-1.5 w-2 h-2 rounded-full bg-[var(--accent)] ring-4 ring-[var(--surface)]" />
                   <div className="text-xs font-semibold text-[var(--text)]">{entry.action}</div>
                   <div className="mt-0.5 text-xs text-[var(--muted)] truncate">{entry.target}</div>
-                  <div className="mt-1 text-[11px] text-[var(--muted)]/80">
+                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--muted)]/80">
                     {entry.actorName} · {formatRelativeTime(entry.timestamp)}
                   </div>
                 </div>

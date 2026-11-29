@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Select } from './Select';
 import { cn } from '../../utils/format';
 
 interface PaginationProps {
@@ -34,18 +35,17 @@ export const Pagination: React.FC<PaginationProps> = ({
           <strong className="text-[var(--text)]">{totalItems}</strong>
         </span>
         {onPageSizeChange && (
-          <select
+          <Select
             aria-label="Rows per page"
-            value={pageSize}
+            size="sm"
+            value={String(pageSize)}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-8 px-2 rounded-[8px] bg-[var(--elevated)] border border-[var(--border)] text-[var(--text)] text-xs focus:outline-none focus:border-[#F5A623] cursor-pointer"
-          >
-            {[6, 10, 20, 50].map((s) => (
-              <option key={s} value={s}>
-                {s} / page
-              </option>
-            ))}
-          </select>
+            className="w-[110px]"
+            options={[6, 10, 20, 50].map((s) => ({
+              value: String(s),
+              label: `${s} / page`,
+            }))}
+          />
         )}
       </div>
 
@@ -55,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
           aria-label="Previous page"
-          className="h-8 w-8 rounded-[8px] flex items-center justify-center border border-[var(--border)] bg-[var(--elevated)] text-[var(--text)] hover:border-[#F5A623]/50 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+          className="h-8 w-8 rounded-lg flex items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -66,10 +66,10 @@ export const Pagination: React.FC<PaginationProps> = ({
             type="button"
             onClick={() => onPageChange(p)}
             className={cn(
-              'h-8 min-w-8 px-2 rounded-[8px] text-xs font-medium tabular-nums transition-colors cursor-pointer',
+              'h-8 min-w-8 px-2 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer',
               p === page
-                ? 'bg-gold-gradient text-[#16120B] font-semibold'
-                : 'border border-[var(--border)] bg-[var(--elevated)] text-[var(--text)] hover:border-[#F5A623]/50'
+                ? 'bg-[var(--accent)] text-white font-semibold'
+                : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]'
             )}
           >
             {p}
@@ -81,7 +81,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
           aria-label="Next page"
-          className="h-8 w-8 rounded-[8px] flex items-center justify-center border border-[var(--border)] bg-[var(--elevated)] text-[var(--text)] hover:border-[#F5A623]/50 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+          className="h-8 w-8 rounded-lg flex items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

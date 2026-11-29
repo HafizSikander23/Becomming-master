@@ -22,6 +22,7 @@ import { Tabs } from '../components/ui/Tabs';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { formatCurrency, formatDate, formatDateTime, formatRelativeTime } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 export const PatientDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -103,7 +104,7 @@ export const PatientDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/patients')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[#F5A623] transition-colors cursor-pointer mb-4"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer mb-4"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Patient Directory
@@ -116,7 +117,7 @@ export const PatientDetailPage: React.FC = () => {
               <Avatar name={`${patient.firstName} ${patient.lastName}`} size="lg" gold />
               <div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[var(--text)]">
+                  <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
                     {patient.firstName} {patient.lastName}
                   </h1>
                   <span className="font-mono text-xs text-[var(--muted)]">{patient.id}</span>
@@ -146,20 +147,21 @@ export const PatientDetailPage: React.FC = () => {
               {/* Inline Editable Status Dropdown */}
               <div className="flex items-center gap-2">
                 <span className="text-xs text-[var(--muted)]">Status:</span>
-                <select
+                <Select
                   aria-label="Patient status"
                   disabled={!can('patients', 'edit')}
                   value={patient.status}
                   onChange={(e) =>
                     updatePatient(patient.id, { status: e.target.value as PatientStatus })
                   }
-                  className="h-9 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs font-medium text-[var(--text)] focus:border-[#F5A623] focus:outline-none cursor-pointer disabled:opacity-60"
+                  size="sm"
+                  className="w-auto min-w-[120px]"
                 >
                   <option value="Active">Active</option>
                   <option value="Pending">Pending</option>
                   <option value="Inactive">Inactive</option>
                   <option value="Flagged">Flagged</option>
-                </select>
+                </Select>
               </div>
 
               {can('orders', 'create') && (
@@ -190,13 +192,13 @@ export const PatientDetailPage: React.FC = () => {
           <div className="mt-6 pt-5 border-t border-[var(--border)] grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
               <div className="text-xs text-[var(--muted)]">Lifetime Value</div>
-              <div className="font-serif-display text-2xl font-semibold text-gold-gradient tabular-nums mt-0.5">
+              <div className="text-2xl font-semibold text-gold-gradient tabular-nums mt-0.5">
                 {formatCurrency(patient.lifetimeValue)}
               </div>
             </div>
             <div>
               <div className="text-xs text-[var(--muted)]">Total Orders</div>
-              <div className="font-serif-display text-2xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
+              <div className="text-2xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
                 {patientOrders.length}
               </div>
             </div>
@@ -234,7 +236,7 @@ export const PatientDetailPage: React.FC = () => {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
-            <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mb-4">
+            <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
               Clinical & Demographic Profile
             </h3>
             <dl className="grid grid-cols-2 gap-y-4 gap-x-4 text-sm">
@@ -268,7 +270,7 @@ export const PatientDetailPage: React.FC = () => {
           </Card>
 
           <Card>
-            <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mb-4">
+            <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
               Assigned Protocol Summary
             </h3>
             {assignedTreatment ? (
@@ -370,7 +372,7 @@ export const PatientDetailPage: React.FC = () => {
         <Card>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 Reassign Clinical Treatment
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -384,7 +386,7 @@ export const PatientDetailPage: React.FC = () => {
               return (
                 <div
                   key={tr.id}
-                  className={`p-4 rounded-[12px] border flex items-center justify-between gap-3 ${
+                  className={`p-4 rounded-lg border flex items-center justify-between gap-3 ${
                     isAssigned
                       ? 'border-[#F5A623] bg-[#F5A623]/8'
                       : 'border-[var(--border)] bg-[var(--elevated)]/40'
@@ -435,7 +437,7 @@ export const PatientDetailPage: React.FC = () => {
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Document concierge call, dosage preference, or shipping instruction..."
-                  className="w-full p-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[#F5A623] focus:outline-none"
+                  className="w-full p-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
                 />
                 <div className="flex justify-end">
                   <Button type="submit" variant="primary" size="sm" leftIcon={<Send className="w-3.5 h-3.5" />}>

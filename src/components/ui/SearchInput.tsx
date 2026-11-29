@@ -19,14 +19,14 @@ export const SearchInput: React.FC<SearchInputProps> = ({
 }) => {
   return (
     <div className={cn('relative flex items-center', className)}>
-      <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 pointer-events-none" />
+      <Search className="w-4 h-4 text-[var(--muted)] absolute left-3 pointer-events-none" />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="w-full h-10 pl-10 pr-9 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[#F5A623] focus:outline-none transition-colors"
+        className="field-control w-full !pl-10 !pr-9"
       />
       {value && (
         <button

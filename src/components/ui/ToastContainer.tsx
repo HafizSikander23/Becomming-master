@@ -1,84 +1,144 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Sparkles, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
+import { cn } from '../../utils/format';
 
-const SPARKLE_PARTICLES = [
-  { x: -34, y: -26, delay: 0 },
-  { x: 38, y: -28, delay: 0.05 },
-  { x: -18, y: -38, delay: 0.08 },
-  { x: 18, y: -42, delay: 0.1 },
-  { x: 46, y: 12, delay: 0.06 },
-  { x: -42, y: 14, delay: 0.12 },
-];
+const DURATION: Record<string, number> = {
+  success: 3800,
+  error: 5200,
+  warning: 4500,
+  info: 3800,
+  sparkle: 5000,
+};
+
+const ACCENT: Record<string, string> = {
+  success: 'var(--status-success)',
+  error: 'var(--status-danger)',
+  warning: 'var(--status-warning)',
+  info: 'var(--status-info)',
+  sparkle: 'var(--accent)',
+};
+
+const ToastItem: React.FC<{
+  id: string;
+  title: string;
+  description?: string;
+  variant: string;
+  onDismiss: (id: string) => void;
+}> = ({ id, title, description, variant, onDismiss }) => {
+  const duration = DURATION[variant] ?? 3800;
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(100);
+  const accent = ACCENT[variant] ?? 'var(--border)';
+
+  useEffect(() => {
+    if (paused) return;
+    const stepMs = 40;
+    const delta = (100 * stepMs) / duration;
+    const timer = window.setInterval(() => {
+      setProgress((prev) => {
+        const next = prev - delta;
+        if (next <= 0) {
+          window.clearInterval(timer);
+          onDismiss(id);
+          return 0;
+        }
+        return next;
+      });
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [paused, duration, id, onDismiss]);
+
+  const icon = {
+    success: <CheckCircle2 className="w-4 h-4" style={{ color: accent }} />,
+    error: <AlertCircle className="w-4 h-4" style={{ color: accent }} />,
+    warning: <AlertTriangle className="w-4 h-4" style={{ color: accent }} />,
+    info: <Info className="w-4 h-4" style={{ color: accent }} />,
+    sparkle: <Sparkles className="w-4 h-4" style={{ color: accent }} />,
+  }[variant] ?? <Info className="w-4 h-4" style={{ color: accent }} />;
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 12, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 28, scale: 0.96 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      role="status"
+      className="pointer-events-auto relative overflow-hidden rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-[0_12px_40px_rgba(15,23,42,0.18)]"
+    >
+      <div className="absolute left-0 top-0 bottom-0 w-1" style={{ background: accent }} />
+      <div className="flex items-start gap-3 pl-4 pr-3 py-3.5">
+        <div
+          className="mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+          style={{ background: `color-mix(in srgb, ${accent} 14%, transparent)` }}
+        >
+          {icon}
+        </div>
+        <div className="flex-1 min-w-0 pt-0.5">
+          <p className="text-sm font-semibold tracking-tight text-[var(--text)]">{title}</p>
+          {description && (
+            <p className="mt-0.5 text-xs text-[var(--muted)] leading-relaxed">{description}</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onDismiss(id)}
+          aria-label="Dismiss notification"
+          className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] transition-colors cursor-pointer shrink-0"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      <div className="h-0.5 bg-[var(--elevated)]">
+        <div
+          className="h-full"
+          style={{
+            width: `${progress}%`,
+            background: accent,
+            opacity: paused ? 0.35 : 0.9,
+            transition: paused ? 'opacity 0.15s' : 'none',
+          }}
+        />
+      </div>
+    </motion.div>
+  );
+};
 
 export const ToastContainer: React.FC = () => {
   const toasts = useAppStore((s) => s.toasts);
   const dismissToast = useAppStore((s) => s.dismissToast);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 w-full max-w-sm pointer-events-none px-4 sm:px-0"
+      aria-relevant="additions text"
+      className={cn(
+        'fixed z-[80] flex flex-col gap-2.5 w-[min(100vw-1.5rem,22rem)] pointer-events-none',
+        'bottom-4 right-4 sm:bottom-5 sm:right-5'
+      )}
     >
-      <AnimatePresence initial={false}>
-        {toasts.map((toast) => {
-          const icon = {
-            success: <CheckCircle2 className="w-5 h-5 text-[#3DDC97] shrink-0" />,
-            error: <AlertCircle className="w-5 h-5 text-[#FF5C6C] shrink-0" />,
-            warning: <AlertTriangle className="w-5 h-5 text-[#FFB020] shrink-0" />,
-            info: <Info className="w-5 h-5 text-[#5CA8FF] shrink-0" />,
-            sparkle: <Sparkles className="w-5 h-5 text-[#FFD27A] shrink-0" />,
-          }[toast.variant];
-
-          return (
-            <motion.div
-              key={toast.id}
-              layout
-              initial={{ opacity: 0, y: 20, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 40, scale: 0.94 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className={`relative pointer-events-auto rounded-[14px] glass-surface border p-4 shadow-2xl flex items-start gap-3 ${
-                toast.variant === 'sparkle'
-                  ? 'border-[#F5A623]/60 shadow-[0_8px_32px_rgba(245,166,35,0.28)]'
-                  : 'border-[var(--border)]'
-              }`}
-            >
-              {toast.variant === 'sparkle' && (
-                <div className="pointer-events-none absolute inset-0 overflow-visible">
-                  {SPARKLE_PARTICLES.map((p, idx) => (
-                    <motion.span
-                      key={idx}
-                      initial={{ opacity: 1, x: 24, y: 20, scale: 0.4 }}
-                      animate={{ opacity: 0, x: 24 + p.x, y: 20 + p.y, scale: 1.2 }}
-                      transition={{ duration: 0.85, delay: p.delay, ease: 'easeOut' }}
-                      className="absolute w-2 h-2 rounded-full bg-gold-gradient"
-                    />
-                  ))}
-                </div>
-              )}
-              {icon}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[var(--text)]">{toast.title}</p>
-                {toast.description && (
-                  <p className="mt-0.5 text-xs text-[var(--muted)] leading-relaxed">
-                    {toast.description}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.id)}
-                aria-label="Dismiss notification"
-                className="p-1 rounded-md text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </motion.div>
-          );
-        })}
+      <AnimatePresence initial={false} mode="popLayout">
+        {toasts.map((toast) => (
+          <ToastItem
+            key={toast.id}
+            id={toast.id}
+            title={toast.title}
+            description={toast.description}
+            variant={toast.variant}
+            onDismiss={dismissToast}
+          />
+        ))}
       </AnimatePresence>
-    </div>
+    </div>,
+    document.body
   );
 };

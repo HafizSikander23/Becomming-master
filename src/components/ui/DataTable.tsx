@@ -104,10 +104,10 @@ export function DataTable<T extends { id: string }>({
   }
 
   return (
-    <div className="rounded-[16px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+    <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
       {selectable && selectedIds.length > 0 && bulkActionsBar && (
-        <div className="px-5 py-3 bg-[#F5A623]/10 border-b border-[#F5A623]/25 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-[#F5A623] tabular-nums">
+        <div className="px-5 py-3 bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] border-b border-[color-mix(in_srgb,var(--accent)_25%,transparent)] flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-[var(--accent)] tabular-nums">
             {selectedIds.length} selected
           </span>
           <div className="flex items-center gap-2">{bulkActionsBar}</div>
@@ -134,7 +134,7 @@ export function DataTable<T extends { id: string }>({
                         aria-label="Select all visible rows"
                         checked={allOnPageSelected}
                         onChange={toggleAll}
-                        className="w-4 h-4 rounded accent-[#F5A623] cursor-pointer"
+                        className="w-4 h-4 rounded accent-[var(--accent)] cursor-pointer"
                       />
                     </th>
                   )}
@@ -160,9 +160,9 @@ export function DataTable<T extends { id: string }>({
                           <span>{col.header}</span>
                           {sortKey === col.key ? (
                             sortDir === 'asc' ? (
-                              <ArrowUp className="w-3.5 h-3.5 text-[#F5A623]" />
+                              <ArrowUp className="w-3.5 h-3.5 text-[var(--accent)]" />
                             ) : (
-                              <ArrowDown className="w-3.5 h-3.5 text-[#F5A623]" />
+                              <ArrowDown className="w-3.5 h-3.5 text-[var(--accent)]" />
                             )
                           ) : (
                             <ArrowUpDown className="w-3 h-3 opacity-45" />
@@ -185,7 +185,7 @@ export function DataTable<T extends { id: string }>({
                       className={cn(
                         'transition-colors hover:bg-[var(--elevated)]/65',
                         onRowClick && 'cursor-pointer',
-                        isSelected && 'bg-[#F5A623]/6'
+                        isSelected && 'bg-[color-mix(in_srgb,var(--accent)_6%,transparent)]'
                       )}
                     >
                       {selectable && (
@@ -198,7 +198,7 @@ export function DataTable<T extends { id: string }>({
                             aria-label={`Select row ${row.id}`}
                             checked={isSelected}
                             onChange={() => toggleRow(row.id)}
-                            className="w-4 h-4 rounded accent-[#F5A623] cursor-pointer"
+                            className="w-4 h-4 rounded accent-[var(--accent)] cursor-pointer"
                           />
                         </td>
                       )}

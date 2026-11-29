@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useDebounce } from '../hooks/useDebounce';
-import { useSimulatedLoading } from '../hooks/useSimulatedLoading';
 import type { Treatment, TreatmentCategory } from '../types';
 import { PageTransition } from '../components/ui/PageTransition';
 import { Card } from '../components/ui/Card';
@@ -31,6 +30,7 @@ import {
   parseTreatmentsCsv,
   type ParsedCsvTreatmentRow,
 } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 const CATEGORIES: TreatmentCategory[] = [
   'Weight Management',
@@ -48,12 +48,19 @@ Broken Row Example,InvalidCategory,-40,200,,15`;
 
 export const TreatmentsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loading } = useSimulatedLoading(500);
 
   const treatments = useAppStore((s) => s.treatments);
+  const treatmentsLoading = useAppStore((s) => s.treatmentsLoading);
+  const fetchTreatments = useAppStore((s) => s.fetchTreatments);
   const toggleTreatmentActive = useAppStore((s) => s.toggleTreatmentActive);
   const importTreatments = useAppStore((s) => s.importTreatments);
   const can = useAppStore((s) => s.can);
+  const authMode = useAppStore((s) => s.authMode);
+  const loading = treatmentsLoading;
+
+  useEffect(() => {
+    void fetchTreatments();
+  }, [fetchTreatments, authMode]);
 
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
@@ -96,7 +103,7 @@ export const TreatmentsPage: React.FC = () => {
 
   const handleConfirmImport = () => {
     if (validRows.length === 0) return;
-    importTreatments(
+    void importTreatments(
       validRows.map((r) => ({
         name: r.name,
         category: r.category as TreatmentCategory,
@@ -105,10 +112,11 @@ export const TreatmentsPage: React.FC = () => {
         medicationName: r.medicationName,
         medicationCost: r.medicationCost,
       }))
-    );
-    setImportOpen(false);
-    setParsedRows([]);
-    setFileName('');
+    ).then(() => {
+      setImportOpen(false);
+      setParsedRows([]);
+      setFileName('');
+    });
   };
 
   const getMargin = (t: Treatment) => {
@@ -124,17 +132,17 @@ export const TreatmentsPage: React.FC = () => {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
             Treatments & Medications
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Configure clinical formulations, dosage tiers, live margin pricing, pharmacy routing, and 50-state eligibility.
+            Formulations, dosage tiers, margin pricing, and 50-state eligibility.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {can('treatments', 'create') && (
             <>
               <Button
@@ -167,11 +175,12 @@ export const TreatmentsPage: React.FC = () => {
             placeholder="Search treatments or active ingredients..."
             className="w-full sm:w-72"
           />
-          <select
+          <Select
             aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-xs text-[var(--text)]"
+            size="md"
+            className="w-full sm:w-auto sm:min-w-[160px]"
           >
             <option value="ALL">All Categories</option>
             {CATEGORIES.map((c) => (
@@ -179,7 +188,7 @@ export const TreatmentsPage: React.FC = () => {
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <Tabs
@@ -227,7 +236,7 @@ export const TreatmentsPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-xs font-medium text-[#F5A623]">{t.category}</div>
-                      <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mt-0.5 leading-snug">
+                      <h3 className="text-lg font-semibold text-[var(--text)] mt-0.5 leading-snug">
                         {t.name}
                       </h3>
                     </div>
@@ -249,7 +258,7 @@ export const TreatmentsPage: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--border)]">
                     <div>
                       <div className="text-[11px] text-[var(--muted)]">Starting At</div>
-                      <div className="font-serif-display text-xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
+                      <div className="text-xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
                         {formatCurrency(t.monthlyPrice)}
                         <span className="text-xs font-sans font-normal text-[var(--muted)]">/mo</span>
                       </div>
@@ -395,7 +404,7 @@ export const TreatmentsPage: React.FC = () => {
               Columns: Name, Category, MonthlyPrice, QuarterlyPrice, MedicationName, MedicationCost
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <label className="inline-flex items-center px-3.5 py-2 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] hover:border-[#F5A623] text-xs font-medium cursor-pointer">
+              <label className="inline-flex items-center px-3.5 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:border-[color-mix(in_srgb,var(--border)_50%,var(--muted))] text-xs font-medium cursor-pointer transition-colors">
                 Browse CSV File
                 <input
                   type="file"
@@ -435,7 +444,7 @@ export const TreatmentsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-[12px] border border-[var(--border)] overflow-x-auto">
+              <div className="rounded-lg border border-[var(--border)] overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="bg-[var(--elevated)]/60 border-b border-[var(--border)] text-[var(--muted)]">

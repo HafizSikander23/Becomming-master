@@ -21,6 +21,7 @@ import { Toggle } from '../components/ui/Toggle';
 import { Badge } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { calculateTreatmentMargin, cn, formatCurrency } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 const CATEGORIES: TreatmentCategory[] = [
   'Weight Management',
@@ -65,6 +66,9 @@ export const TreatmentDetailPage: React.FC = () => {
           slug: existing.slug,
           category: existing.category,
           description: existing.description,
+          shortDescription: existing.shortDescription ?? '',
+          imageUrl: existing.imageUrl ?? '',
+          basePrice: existing.basePrice ?? existing.monthlyPrice,
           active: existing.active,
           medications: existing.medications,
           variants: existing.variants,
@@ -82,6 +86,9 @@ export const TreatmentDetailPage: React.FC = () => {
           slug: '',
           category: 'Weight Management',
           description: '',
+          shortDescription: '',
+          imageUrl: '',
+          basePrice: 299,
           active: true,
           medications: [
             {
@@ -99,7 +106,7 @@ export const TreatmentDetailPage: React.FC = () => {
               label: 'Standard Clinical Tier',
               dosageTier: 'Tier 1',
               priceDelta: 0,
-              sku: 'BCM-NEW-01',
+              sku: `BCM-NEW-${Date.now()}`,
             },
           ],
           monthlyPrice: 299,
@@ -108,10 +115,11 @@ export const TreatmentDetailPage: React.FC = () => {
           partnerPrice: 235,
           markupType: 'percentage',
           markupValue: 100,
-          assignedPharmacyIds: ['ph-1'],
+          assignedPharmacyIds: [],
           availableStates: ['CA', 'TX', 'FL', 'NY', 'CO', 'AZ', 'WA', 'MA', 'IL', 'GA'],
         }
   );
+  const [saving, setSaving] = useState(false);
 
   const medCostTotal = useMemo(
     () => draft.medications.reduce((sum, m) => sum + Number(m.medicationCost || 0), 0),
@@ -134,17 +142,39 @@ export const TreatmentDetailPage: React.FC = () => {
   const quarterlyMarginPct =
     draft.quarterlyPrice > 0 ? (quarterlyGrossProfit / draft.quarterlyPrice) * 100 : 0;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!draft.name.trim()) return;
     const payload = {
       ...draft,
       slug: draft.slug || draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      basePrice: draft.basePrice ?? draft.monthlyPrice,
+      // Strip client-only temp ids so API can mint UUIDs
+      medications: draft.medications.map(({ name, dosage, form, strength, medicationCost }) => ({
+        name,
+        dosage,
+        form,
+        strength,
+        medicationCost,
+      })),
+      variants: draft.variants.map(({ label, dosageTier, priceDelta, sku }) => ({
+        label,
+        dosageTier,
+        priceDelta,
+        sku,
+      })),
     };
-    if (isNew) {
-      const created = addTreatment(payload);
-      navigate(`/treatments/${created.id}`, { replace: true });
-    } else if (existing) {
-      updateTreatment(existing.id, payload);
+    setSaving(true);
+    try {
+      if (isNew) {
+        const created = await addTreatment(payload as Omit<Treatment, 'id' | 'activePatientCount' | 'monthlyRevenue'>);
+        navigate(`/treatments/${created.id}`, { replace: true });
+      } else if (existing) {
+        await updateTreatment(existing.id, payload as Partial<Treatment>);
+      }
+    } catch {
+      // toast in store
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -275,22 +305,22 @@ export const TreatmentDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/treatments')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[#F5A623] mb-3 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] mb-3 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Treatments Catalog
         </button>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
               {isNew ? 'Create Clinical Treatment' : draft.name || 'Treatment Editor'}
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
               {draft.category} · {draft.medications.length} medication(s) · {draft.availableStates.length} states enabled
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!isNew && existing && can('treatments', 'delete') && (
               <Button
                 variant="danger"
@@ -306,7 +336,8 @@ export const TreatmentDetailPage: React.FC = () => {
                 variant="primary"
                 size="md"
                 leftIcon={<Save className="w-4 h-4" />}
-                onClick={handleSave}
+                onClick={() => void handleSave()}
+                loading={saving}
               >
                 {isNew ? 'Publish Treatment' : 'Save Changes'}
               </Button>
@@ -335,35 +366,36 @@ export const TreatmentDetailPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                Treatment Name *
+                Product Name *
               </label>
               <input
                 value={draft.name}
                 disabled={!canEdit}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 placeholder="e.g. GLP-1 Metabolic Sculpt (Tirzepatide)"
-                className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                Clinical Category
+                Category
               </label>
-              <select
+              <Select
                 value={draft.category}
                 disabled={!canEdit}
                 onChange={(e) =>
                   setDraft({ ...draft, category: e.target.value as TreatmentCategory })
                 }
-                className="w-full h-11 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="lg"
+                className="w-full"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="flex items-end pb-2">
@@ -377,7 +409,54 @@ export const TreatmentDetailPage: React.FC = () => {
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                Clinical Description
+                Product Image URL
+              </label>
+              <input
+                value={draft.imageUrl ?? ''}
+                disabled={!canEdit}
+                onChange={(e) => setDraft({ ...draft, imageUrl: e.target.value })}
+                placeholder="https://cdn.example.com/products/glp1.jpg"
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                Base Price (affiliate catalog)
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={draft.basePrice ?? draft.monthlyPrice}
+                disabled={!canEdit}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    basePrice: Number(e.target.value),
+                    monthlyPrice: Number(e.target.value),
+                  })
+                }
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                Short Description
+              </label>
+              <input
+                value={draft.shortDescription ?? ''}
+                disabled={!canEdit}
+                onChange={(e) => setDraft({ ...draft, shortDescription: e.target.value })}
+                placeholder="One-line storefront blurb"
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                Full Description
               </label>
               <textarea
                 rows={4}
@@ -385,7 +464,7 @@ export const TreatmentDetailPage: React.FC = () => {
                 value={draft.description}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                 placeholder="Describe therapeutic mechanism, patient profile, and expected clinical outcomes..."
-                className="w-full p-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full p-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
           </div>
@@ -397,7 +476,7 @@ export const TreatmentDetailPage: React.FC = () => {
         <Card className="space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 Compounded Medications & Active Ingredients
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -416,7 +495,7 @@ export const TreatmentDetailPage: React.FC = () => {
             {draft.medications.map((med, idx) => (
               <div
                 key={med.id}
-                className="p-4 rounded-[12px] bg-[var(--elevated)]/60 border border-[var(--border)] grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+                className="p-4 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
               >
                 <div className="md:col-span-3">
                   <label className="block text-[11px] text-[var(--muted)] mb-1">
@@ -427,7 +506,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     onChange={(e) => updateMedicationRow(med.id, { name: e.target.value })}
                     placeholder="Tirzepatide + B12"
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -437,25 +516,26 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     onChange={(e) => updateMedicationRow(med.id, { dosage: e.target.value })}
                     placeholder="2.5mg Weekly"
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-[11px] text-[var(--muted)] mb-1">Form</label>
-                  <select
+                  <Select
                     value={med.form}
                     disabled={!canEdit}
                     onChange={(e) =>
                       updateMedicationRow(med.id, { form: e.target.value as Medication['form'] })
                     }
-                    className="w-full h-9 px-2.5 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    size="sm"
+                    className="w-full"
                   >
                     {MED_FORMS.map((f) => (
                       <option key={f} value={f}>
                         {f}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-[11px] text-[var(--muted)] mb-1">Strength</label>
@@ -464,7 +544,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     onChange={(e) => updateMedicationRow(med.id, { strength: e.target.value })}
                     placeholder="10mg/mL"
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -477,7 +557,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     onChange={(e) =>
                       updateMedicationRow(med.id, { medicationCost: Number(e.target.value) })
                     }
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] tabular-nums"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] tabular-nums"
                   />
                 </div>
                 <div className="md:col-span-1 flex justify-end">
@@ -503,7 +583,7 @@ export const TreatmentDetailPage: React.FC = () => {
         <Card className="space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 Dosage Tiers & Clinical Variations
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -521,7 +601,7 @@ export const TreatmentDetailPage: React.FC = () => {
             {draft.variants.map((v) => (
               <div
                 key={v.id}
-                className="p-4 rounded-[12px] bg-[var(--elevated)]/60 border border-[var(--border)] grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+                className="p-4 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
               >
                 <div className="md:col-span-4">
                   <label className="block text-[11px] text-[var(--muted)] mb-1">Variant Label</label>
@@ -530,7 +610,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     onChange={(e) => updateVariantRow(v.id, { label: e.target.value })}
                     placeholder="Core Maintenance (7.5mg)"
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -539,7 +619,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     value={v.dosageTier}
                     disabled={!canEdit}
                     onChange={(e) => updateVariantRow(v.id, { dosageTier: e.target.value })}
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-3">
@@ -548,7 +628,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     value={v.sku}
                     disabled={!canEdit}
                     onChange={(e) => updateVariantRow(v.id, { sku: e.target.value })}
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -558,7 +638,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     value={v.priceDelta}
                     onChange={(e) => updateVariantRow(v.id, { priceDelta: Number(e.target.value) })}
-                    className="w-full h-9 px-3 rounded-[9px] bg-[var(--surface)] border border-[var(--border)] text-xs tabular-nums text-[var(--text)]"
+                    className="w-full h-9 px-3 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs tabular-nums text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-1 flex justify-end">
@@ -583,7 +663,7 @@ export const TreatmentDetailPage: React.FC = () => {
       {activeTab === 'pricing' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card className="lg:col-span-7 space-y-5">
-            <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+            <h3 className="text-lg font-semibold text-[var(--text)]">
               Subscription & Partner Pricing
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -597,7 +677,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   disabled={!canEdit}
                   value={draft.monthlyPrice}
                   onChange={(e) => setDraft({ ...draft, monthlyPrice: Number(e.target.value) })}
-                  className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm font-semibold tabular-nums text-[var(--text)]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm font-semibold tabular-nums text-[var(--text)]"
                 />
               </div>
               <div>
@@ -610,7 +690,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   disabled={!canEdit}
                   value={draft.quarterlyPrice}
                   onChange={(e) => setDraft({ ...draft, quarterlyPrice: Number(e.target.value) })}
-                  className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm font-semibold tabular-nums text-[var(--text)]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm font-semibold tabular-nums text-[var(--text)]"
                 />
               </div>
               <div>
@@ -623,7 +703,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   disabled={!canEdit}
                   value={draft.consultationCost}
                   onChange={(e) => setDraft({ ...draft, consultationCost: Number(e.target.value) })}
-                  className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm tabular-nums text-[var(--text)]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm tabular-nums text-[var(--text)]"
                 />
               </div>
               <div>
@@ -636,7 +716,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   disabled={!canEdit}
                   value={draft.partnerPrice}
                   onChange={(e) => setDraft({ ...draft, partnerPrice: Number(e.target.value) })}
-                  className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm tabular-nums text-[var(--text)]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm tabular-nums text-[var(--text)]"
                 />
               </div>
             </div>
@@ -648,7 +728,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                     Markup Mode
                   </label>
-                  <select
+                  <Select
                     value={draft.markupType}
                     disabled={!canEdit}
                     onChange={(e) =>
@@ -657,11 +737,12 @@ export const TreatmentDetailPage: React.FC = () => {
                         markupType: e.target.value as 'percentage' | 'fixed',
                       })
                     }
-                    className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                    size="md"
+                    className="w-full"
                   >
                     <option value="percentage">Percentage Markup (%)</option>
                     <option value="fixed">Fixed Dollar Markup ($)</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
@@ -673,7 +754,7 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     value={draft.markupValue}
                     onChange={(e) => setDraft({ ...draft, markupValue: Number(e.target.value) })}
-                    className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm tabular-nums text-[var(--text)]"
+                    className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm tabular-nums text-[var(--text)]"
                   />
                 </div>
               </div>
@@ -699,7 +780,7 @@ export const TreatmentDetailPage: React.FC = () => {
           <Card className="lg:col-span-5 border-[#F5A623]/40 space-y-5">
             <div>
               <span className="text-xs font-semibold text-[#F5A623]">Live Economics Engine</span>
-              <h3 className="font-serif-display text-2xl font-semibold text-[var(--text)] mt-0.5">
+              <h3 className="text-2xl font-semibold text-[var(--text)] mt-0.5">
                 Profit Margin Calculator
               </h3>
             </div>
@@ -708,7 +789,7 @@ export const TreatmentDetailPage: React.FC = () => {
               <div className="text-xs text-[var(--muted)]">Monthly Net Margin</div>
               <div
                 className={cn(
-                  'font-serif-display text-4xl font-semibold tabular-nums mt-1',
+                  'text-4xl font-semibold tabular-nums mt-1',
                   liveMargin.marginPercent >= 45
                     ? 'text-[#3DDC97]'
                     : liveMargin.marginPercent >= 25
@@ -766,7 +847,7 @@ export const TreatmentDetailPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card className="lg:col-span-6 space-y-4">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 Priority Fulfillment Order
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -789,7 +870,7 @@ export const TreatmentDetailPage: React.FC = () => {
                       onDragStart={() => setDraggedPhId(ph.id)}
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={() => dropPharmacyOn(ph.id)}
-                      className="p-3.5 rounded-[12px] bg-[var(--elevated)]/75 border border-[var(--border)] flex items-center justify-between gap-3 cursor-grab active:cursor-grabbing"
+                      className="p-3.5 rounded-lg bg-[var(--elevated)]/75 border border-[var(--border)] flex items-center justify-between gap-3 cursor-grab active:cursor-grabbing"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <GripVertical className="w-4 h-4 text-[var(--muted)] shrink-0" />
@@ -836,7 +917,7 @@ export const TreatmentDetailPage: React.FC = () => {
 
           <Card className="lg:col-span-6 space-y-4">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 Available Partner Pharmacies
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -853,10 +934,10 @@ export const TreatmentDetailPage: React.FC = () => {
                     disabled={!canEdit}
                     onClick={() => togglePharmacyAssigned(ph.id)}
                     className={cn(
-                      'w-full p-3.5 rounded-[12px] border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:cursor-default',
+                      'w-full p-3.5 rounded-lg border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:cursor-default',
                       selected
                         ? 'border-[#F5A623] bg-[#F5A623]/10'
-                        : 'border-[var(--border)] bg-[var(--elevated)]/40 hover:border-[#F5A623]/40'
+                        : 'border-[var(--border)] bg-[var(--elevated)]/40 hover:border-[var(--border)]'
                     )}
                   >
                     <div>
@@ -881,7 +962,7 @@ export const TreatmentDetailPage: React.FC = () => {
         <Card className="space-y-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h3 className="text-lg font-semibold text-[var(--text)]">
                 US State Regulatory Availability ({draft.availableStates.length} / 50)
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -896,7 +977,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   type="button"
                   onClick={() => setRegionFilter(reg)}
                   className={cn(
-                    'px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer',
+                    'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
                     regionFilter === reg
                       ? 'bg-gold-gradient text-[#16120B]'
                       : 'bg-[var(--elevated)] text-[var(--muted)] hover:text-[var(--text)]'
@@ -937,10 +1018,10 @@ export const TreatmentDetailPage: React.FC = () => {
                   onClick={() => toggleState(st.code)}
                   title={st.name}
                   className={cn(
-                    'p-3 rounded-[10px] border text-left transition-all cursor-pointer disabled:cursor-default flex flex-col justify-between',
+                    'p-3 rounded-lg border text-left transition-all cursor-pointer disabled:cursor-default flex flex-col justify-between',
                     enabled
                       ? 'border-[#F5A623] bg-[#F5A623]/14 text-[var(--text)]'
-                      : 'border-[var(--border)] bg-[var(--elevated)]/40 text-[var(--muted)] hover:border-[#F5A623]/40'
+                      : 'border-[var(--border)] bg-[var(--elevated)]/40 text-[var(--muted)] hover:border-[var(--border)]'
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -960,7 +1041,7 @@ export const TreatmentDetailPage: React.FC = () => {
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => {
           if (existing) {
-            deleteTreatment(existing.id);
+            void deleteTreatment(existing.id);
             navigate('/treatments');
           }
         }}

@@ -22,6 +22,7 @@ import { Badge } from '../components/ui/Badge';
 import { SearchInput } from '../components/ui/SearchInput';
 import { BrandLogo } from '../components/BrandLogo';
 import { formatDateTime } from '../utils/format';
+import { Select } from '../components/ui/Select';
 
 const ROLES: { id: RoleId; label: string }[] = [
   { id: 'super_admin', label: 'Super Admin' },
@@ -38,6 +39,10 @@ const MODULES: { key: ModuleKey; label: string }[] = [
   { key: 'orders', label: 'Orders' },
   { key: 'treatments', label: 'Treatments & Meds' },
   { key: 'pharmacies', label: 'Pharmacies' },
+  { key: 'partners', label: 'Partners' },
+  { key: 'providers', label: 'Providers' },
+  { key: 'messenger', label: 'Messenger' },
+  { key: 'payments', label: 'Payments' },
   { key: 'settings', label: 'Settings' },
 ];
 
@@ -141,13 +146,15 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <PageTransition className="space-y-6 pb-20">
-      <div>
-        <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
-          Platform Settings
-        </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Configure workspace branding, role-based access control, clinical integrations, and compliance audit trails.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
+            Platform Settings
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Workspace branding, access control, integrations, and audit trails.
+          </p>
+        </div>
       </div>
 
       <Tabs
@@ -181,7 +188,7 @@ export const SettingsPage: React.FC = () => {
             </div>
             {canEdit && (
               <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] hover:border-[#F5A623] text-xs font-medium cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--elevated)] border border-[var(--border)] hover:border-[color-mix(in_srgb,var(--border)_50%,var(--muted))] text-xs font-medium cursor-pointer transition-colors">
                   <Upload className="w-3.5 h-3.5 text-[#F5A623]" />
                   Upload Logo
                   <input
@@ -216,7 +223,7 @@ export const SettingsPage: React.FC = () => {
                 disabled={!canEdit}
                 value={draft.platformName}
                 onChange={(e) => setDraft({ ...draft, platformName: e.target.value })}
-                className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
 
@@ -229,7 +236,7 @@ export const SettingsPage: React.FC = () => {
                 disabled={!canEdit}
                 value={draft.supportEmail}
                 onChange={(e) => setDraft({ ...draft, supportEmail: e.target.value })}
-                className="w-full h-11 px-3.5 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
 
@@ -237,35 +244,37 @@ export const SettingsPage: React.FC = () => {
               <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                 Default Timezone
               </label>
-              <select
+              <Select
                 disabled={!canEdit}
                 value={draft.timezone}
                 onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
-                className="w-full h-11 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="lg"
+                className="w-full"
               >
                 <option value="America/New_York">Eastern Time (ET)</option>
                 <option value="America/Chicago">Central Time (CT)</option>
                 <option value="America/Denver">Mountain Time (MT)</option>
                 <option value="America/Los_Angeles">Pacific Time (PT)</option>
-              </select>
+              </Select>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                 Billing Currency
               </label>
-              <select
+              <Select
                 disabled={!canEdit}
                 value={draft.currency}
                 onChange={(e) =>
                   setDraft({ ...draft, currency: e.target.value as 'USD' | 'CAD' | 'EUR' })
                 }
-                className="w-full h-11 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                size="lg"
+                className="w-full"
               >
                 <option value="USD">USD ($) — United States Dollar</option>
                 <option value="CAD">CAD ($) — Canadian Dollar</option>
                 <option value="EUR">EUR (€) — Euro</option>
-              </select>
+              </Select>
             </div>
           </div>
         </Card>
@@ -276,7 +285,7 @@ export const SettingsPage: React.FC = () => {
         <Card className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
+              <h2 className="text-xl font-semibold text-[var(--text)]">
                 Role-Based Permission Matrix
               </h2>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -293,7 +302,7 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
 
-          <div className="overflow-x-auto rounded-[12px] border border-[var(--border)]">
+          <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="bg-[var(--elevated)]/55 border-b border-[var(--border)] text-xs text-[var(--muted)]">
@@ -345,7 +354,7 @@ export const SettingsPage: React.FC = () => {
       {activeTab === 'notifications' && (
         <Card className="max-w-3xl space-y-5">
           <div>
-            <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
+            <h2 className="text-xl font-semibold text-[var(--text)]">
               Notification Preferences
             </h2>
             <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -413,11 +422,11 @@ export const SettingsPage: React.FC = () => {
       {activeTab === 'security' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="space-y-5">
-            <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
+            <h2 className="text-xl font-semibold text-[var(--text)]">
               Access & Session Protection
             </h2>
             <div className="space-y-4">
-              <div className="p-4 rounded-[12px] bg-[var(--elevated)]/60 border border-[var(--border)] flex items-center justify-between gap-4">
+              <div className="p-4 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] flex items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium text-[var(--text)]">
                     Two-Factor Authentication (2FA)
@@ -435,7 +444,7 @@ export const SettingsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="p-4 rounded-[12px] bg-[var(--elevated)]/60 border border-[var(--border)] flex items-center justify-between gap-4">
+              <div className="p-4 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] flex items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium text-[var(--text)]">
                     Enforce Strong Passwords
@@ -460,7 +469,7 @@ export const SettingsPage: React.FC = () => {
                 <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                   Idle Session Timeout
                 </label>
-                <select
+                <Select
                   disabled={!canEdit}
                   value={draft.security.sessionTimeoutMinutes}
                   onChange={(e) =>
@@ -469,19 +478,20 @@ export const SettingsPage: React.FC = () => {
                       security: { ...d.security, sessionTimeoutMinutes: Number(e.target.value) },
                     }))
                   }
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  size="md"
+                  className="w-full"
                 >
                   <option value={15}>15 minutes (Strict HIPAA)</option>
                   <option value={30}>30 minutes</option>
                   <option value={60}>60 minutes</option>
                   <option value={240}>4 hours</option>
-                </select>
+                </Select>
               </div>
             </div>
           </Card>
 
           <Card>
-            <h2 className="font-serif-display text-xl font-semibold text-[var(--text)] mb-4">
+            <h2 className="text-xl font-semibold text-[var(--text)] mb-4">
               Change Password
             </h2>
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
@@ -491,7 +501,7 @@ export const SettingsPage: React.FC = () => {
                   type="password"
                   value={passwordForm.current}
                   onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -500,7 +510,7 @@ export const SettingsPage: React.FC = () => {
                   type="password"
                   value={passwordForm.next}
                   onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <div>
@@ -509,7 +519,7 @@ export const SettingsPage: React.FC = () => {
                   type="password"
                   value={passwordForm.confirm}
                   onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
               <Button type="submit" variant="primary" size="md">
@@ -529,7 +539,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="text-xs font-medium text-[#F5A623]">{intg.category}</div>
-                    <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mt-0.5">
+                    <h3 className="text-lg font-semibold text-[var(--text)] mt-0.5">
                       {intg.name}
                     </h3>
                   </div>
@@ -564,7 +574,7 @@ export const SettingsPage: React.FC = () => {
         <Card padding="none">
           <div className="p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h2 className="text-lg font-semibold text-[var(--text)]">
                 Administrative Audit Trail
               </h2>
               <p className="text-xs text-[var(--muted)]">

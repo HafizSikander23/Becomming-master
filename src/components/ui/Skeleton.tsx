@@ -6,14 +6,14 @@ interface SkeletonProps {
 }
 
 export const Skeleton: React.FC<SkeletonProps> = ({ className }) => {
-  return <div className={cn('rounded-[10px] skeleton-shimmer', className)} aria-hidden="true" />;
+  return <div className={cn('rounded-lg skeleton-shimmer', className)} aria-hidden="true" />;
 };
 
 export const StatCardSkeleton: React.FC = () => (
-  <div className="rounded-[16px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
+  <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
     <div className="flex items-center justify-between">
       <Skeleton className="h-3.5 w-24" />
-      <Skeleton className="h-9 w-9 rounded-[10px]" />
+      <Skeleton className="h-9 w-9 rounded-lg" />
     </div>
     <div className="flex items-end justify-between">
       <div className="space-y-2.5">
@@ -26,7 +26,7 @@ export const StatCardSkeleton: React.FC = () => (
 );
 
 export const TableSkeleton: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
-  <div className="rounded-[16px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+  <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
     <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-4">
       <Skeleton className="h-9 w-64" />
       <Skeleton className="h-9 w-28" />

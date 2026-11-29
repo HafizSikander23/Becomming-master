@@ -23,7 +23,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({ chips, onClearAll }) =
           key={chip.key}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[#F5A623]/12 border border-[#F5A623]/30 text-xs text-[var(--text)] hover:bg-[#F5A623]/20 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F5A623]/12 border border-[#F5A623]/30 text-xs text-[var(--text)] hover:bg-[#F5A623]/20 transition-colors cursor-pointer"
         >
           <span className="text-[var(--muted)]">{chip.label}:</span>
           <span className="font-medium">{chip.value}</span>

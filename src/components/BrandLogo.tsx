@@ -28,7 +28,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         {!compact && (
           <span
             className={cn(
-              'font-serif-display font-semibold tracking-[0.26em] text-gold-gradient whitespace-nowrap',
+              'font-semibold tracking-[0.26em] text-gold-gradient whitespace-nowrap',
               size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-base' : 'text-lg'
             )}
           >
@@ -109,7 +109,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className="flex flex-col">
           <span
             className={cn(
-              'font-serif-display font-semibold tracking-[0.26em] text-gold-gradient leading-none whitespace-nowrap',
+              'font-semibold tracking-[0.26em] text-gold-gradient leading-none whitespace-nowrap',
               size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-sm' : 'text-[17px]'
             )}
           >

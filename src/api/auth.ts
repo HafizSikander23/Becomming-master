@@ -1,0 +1,49 @@
+import { apiRequest, setAuthToken } from './client';
+import type { RoleId } from '../types';
+
+export interface ApiAuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  status: string;
+  roleCode: string;
+  roleLabel: string;
+  portal: string;
+  permissions: string[];
+}
+
+interface LoginResponse {
+  success: boolean;
+  token: string;
+  user: ApiAuthUser;
+}
+
+interface MeResponse {
+  success: boolean;
+  user: ApiAuthUser;
+}
+
+const ADMIN_ROLES: RoleId[] = ['super_admin', 'ops_admin', 'support_agent', 'pharmacy_manager'];
+
+export function mapApiRole(roleCode: string): RoleId {
+  if (ADMIN_ROLES.includes(roleCode as RoleId)) return roleCode as RoleId;
+  return 'support_agent';
+}
+
+export async function loginRequest(email: string, password: string) {
+  const data = await apiRequest<LoginResponse>('/api/v1/auth/login', {
+    method: 'POST',
+    body: { email, password },
+    auth: false,
+  });
+  setAuthToken(data.token);
+  return data;
+}
+
+export async function meRequest() {
+  return apiRequest<MeResponse>('/api/v1/auth/me');
+}
+
+export function logoutRequest() {
+  setAuthToken(null);
+}

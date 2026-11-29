@@ -37,7 +37,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         <div
           role="tooltip"
           className={cn(
-            'pointer-events-none absolute z-50 px-2.5 py-1.5 rounded-[8px] bg-[#1B1B24] text-[#F5F1E8] border border-[#2A2A35] text-xs font-medium whitespace-nowrap shadow-lg',
+            'pointer-events-none absolute z-50 px-2.5 py-1.5 rounded-md bg-[#1B1B24] text-[#F5F1E8] border border-[#2A2A35] text-xs font-medium whitespace-nowrap shadow-lg',
             posClass
           )}
         >

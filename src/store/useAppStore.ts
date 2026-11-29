@@ -5,28 +5,44 @@ import {
   INITIAL_ALERTS,
   INITIAL_AUDIT_LOGS,
   INITIAL_LEADS,
+  INITIAL_MESSAGE_THREADS,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
+  INITIAL_PARTNERS,
   INITIAL_PATIENTS,
+  INITIAL_PAYMENTS,
   INITIAL_PHARMACIES,
+  INITIAL_PROVIDERS,
   INITIAL_ROUTING_RULES,
   INITIAL_SETTINGS,
   INITIAL_TREATMENTS,
 } from '../data/mockData';
+import { loginRequest, logoutRequest, meRequest } from '../api/auth';
+import { ApiClientError, getAuthToken, setAuthToken } from '../api/client';
+import { mapApiUserToAccount } from '../api/mappers';
+import * as affiliatesApi from '../api/affiliates';
+import * as pharmaciesApi from '../api/pharmacies';
+import * as productsApi from '../api/products';
+import * as providersApi from '../api/providers';
 import type {
   AlertStatus,
   AuditLogEntry,
   Lead,
   LeadStage,
+  MessengerThread,
   ModuleKey,
   NotificationItem,
   OperationalAlert,
   Order,
   OrderStatus,
+  Partner,
   Patient,
   PatientStatus,
+  PaymentStatus,
+  PaymentTransaction,
   PermissionAction,
   Pharmacy,
+  Provider,
   PlatformSettings,
   RoleId,
   RolePermissionMatrix,
@@ -36,6 +52,11 @@ import type {
   UserAccount,
 } from '../types';
 import { getInitials } from '../utils/format';
+
+type ProviderInput = Omit<
+  Provider,
+  'id' | 'consultsCompleted' | 'avgReviewHours' | 'joinedDate' | 'lastActiveAt'
+>;
 
 interface AppState {
   // Theme & Layout
@@ -50,8 +71,15 @@ interface AppState {
 
   // Auth & RBAC
   currentUser: UserAccount | null;
+  authReady: boolean;
+  authMode: 'api' | 'demo';
   permissions: RolePermissionMatrix;
-  login: (email: string, password: string, remember?: boolean) => { ok: boolean; error?: string };
+  hydrateSession: () => Promise<void>;
+  login: (
+    email: string,
+    password: string,
+    remember?: boolean
+  ) => Promise<{ ok: boolean; error?: string }>;
   loginAsRole: (role: RoleId) => void;
   logout: () => void;
   switchRole: (role: RoleId) => void;
@@ -93,17 +121,25 @@ interface AppState {
   addLeadNote: (leadId: string, content: string) => void;
   convertLeadToPatient: (leadId: string) => Patient | null;
 
-  // Treatment CRUD
-  addTreatment: (treatment: Omit<Treatment, 'id' | 'activePatientCount' | 'monthlyRevenue'>) => Treatment;
-  updateTreatment: (id: string, updates: Partial<Treatment>) => void;
-  toggleTreatmentActive: (id: string) => void;
-  deleteTreatment: (id: string) => void;
-  importTreatments: (rows: Array<{ name: string; category: Treatment['category']; monthlyPrice: number; quarterlyPrice: number; medicationName: string; medicationCost: number }>) => void;
+  // Treatment / Products CRUD
+  treatmentsLoading: boolean;
+  fetchTreatments: () => Promise<void>;
+  addTreatment: (
+    treatment: Omit<Treatment, 'id' | 'activePatientCount' | 'monthlyRevenue'>
+  ) => Promise<Treatment>;
+  updateTreatment: (id: string, updates: Partial<Treatment>) => Promise<void>;
+  toggleTreatmentActive: (id: string) => Promise<void>;
+  deleteTreatment: (id: string) => Promise<void>;
+  importTreatments: (rows: Array<{ name: string; category: Treatment['category']; monthlyPrice: number; quarterlyPrice: number; medicationName: string; medicationCost: number }>) => Promise<void>;
 
   // Pharmacy & Routing CRUD
-  addPharmacy: (pharmacy: Omit<Pharmacy, 'id' | 'ordersHandled' | 'avgFulfillmentHours' | 'onTimeRate' | 'errorRate' | 'monthlyTrend'>) => Pharmacy;
-  updatePharmacy: (id: string, updates: Partial<Pharmacy>) => void;
-  deletePharmacy: (id: string) => void;
+  pharmaciesLoading: boolean;
+  fetchPharmacies: () => Promise<void>;
+  addPharmacy: (
+    pharmacy: Omit<Pharmacy, 'id' | 'ordersHandled' | 'avgFulfillmentHours' | 'onTimeRate' | 'errorRate' | 'monthlyTrend'>
+  ) => Promise<Pharmacy>;
+  updatePharmacy: (id: string, updates: Partial<Pharmacy>) => Promise<void>;
+  deletePharmacy: (id: string) => Promise<void>;
   togglePharmacyState: (pharmacyId: string, stateCode: string) => void;
   addRoutingRule: (rule: Omit<RoutingRule, 'id' | 'priority'>) => void;
   updateRoutingRule: (id: string, updates: Partial<RoutingRule>) => void;
@@ -124,12 +160,39 @@ interface AppState {
   // Settings
   updateSettings: (updates: Partial<PlatformSettings>) => void;
   toggleIntegration: (integrationId: string) => void;
+
+  // Partners / Providers / Messenger / Payments
+  partners: Partner[];
+  partnersLoading: boolean;
+  fetchPartners: () => Promise<void>;
+  providers: Provider[];
+  messageThreads: MessengerThread[];
+  payments: PaymentTransaction[];
+  addPartner: (
+    partner: Omit<Partner, 'id' | 'patientsReferred' | 'monthlyRevenue' | 'lastActivityAt'>
+  ) => Promise<Partner>;
+  updatePartner: (id: string, updates: Partial<Partner>) => Promise<void>;
+  deletePartner: (id: string) => Promise<void>;
+  providersLoading: boolean;
+  fetchProviders: (params?: {
+    q?: string;
+    status?: string;
+    specialty?: string;
+  }) => Promise<void>;
+  addProvider: (provider: ProviderInput) => Promise<Provider>;
+  updateProvider: (id: string, updates: Partial<ProviderInput>) => Promise<void>;
+  deleteProvider: (id: string) => Promise<void>;
+  markThreadRead: (id: string) => void;
+  sendThreadMessage: (threadId: string, body: string) => void;
+  updatePaymentStatus: (id: string, status: PaymentStatus) => void;
 }
 
 const getSavedTheme = (): 'dark' | 'light' => {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   const saved = window.localStorage.getItem('becoming_theme');
-  return saved === 'light' ? 'light' : 'dark';
+  if (saved === 'dark') return 'dark';
+  if (saved === 'light') return 'light';
+  return 'light';
 };
 
 const getSavedSidebar = (): boolean => {
@@ -138,11 +201,30 @@ const getSavedSidebar = (): boolean => {
 };
 
 const getSavedUser = (): UserAccount | null => {
-  if (typeof window === 'undefined') return DEMO_USERS[0];
-  const saved = window.localStorage.getItem('becoming_user_role');
-  if (saved === 'LOGGED_OUT') return null;
-  const found = DEMO_USERS.find((u) => u.role === saved);
-  return found ?? DEMO_USERS[0];
+  if (typeof window === 'undefined') return null;
+  const flag = window.localStorage.getItem('becoming_user_role');
+  if (flag === 'LOGGED_OUT') return null;
+  const raw = window.localStorage.getItem('becoming_auth_user');
+  if (raw) {
+    try {
+      return JSON.parse(raw) as UserAccount;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
+const persistUser = (user: UserAccount | null, mode: 'api' | 'demo') => {
+  if (!user) {
+    window.localStorage.setItem('becoming_user_role', 'LOGGED_OUT');
+    window.localStorage.removeItem('becoming_auth_user');
+    window.localStorage.removeItem('becoming_auth_mode');
+    return;
+  }
+  window.localStorage.setItem('becoming_user_role', user.role);
+  window.localStorage.setItem('becoming_auth_user', JSON.stringify(user));
+  window.localStorage.setItem('becoming_auth_mode', mode);
 };
 
 const applyThemeToDom = (theme: 'dark' | 'light') => {
@@ -186,36 +268,81 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // Auth & RBAC
   currentUser: getSavedUser(),
+  authReady: false,
+  authMode: (typeof window !== 'undefined' &&
+  window.localStorage.getItem('becoming_auth_mode') === 'demo'
+    ? 'demo'
+    : 'api') as 'api' | 'demo',
   permissions: DEFAULT_PERMISSIONS,
 
-  login: (email, password) => {
+  hydrateSession: async () => {
+    const token = getAuthToken();
+    if (!token) {
+      // Keep demo user if previously chosen; otherwise require login
+      const mode = window.localStorage.getItem('becoming_auth_mode');
+      if (mode === 'demo' && get().currentUser) {
+        set({ authReady: true, authMode: 'demo' });
+        return;
+      }
+      if (window.localStorage.getItem('becoming_user_role') !== 'LOGGED_OUT' && !get().currentUser) {
+        // stale flag without user → clear
+        persistUser(null, 'api');
+      }
+      set({ authReady: true, currentUser: get().currentUser, authMode: mode === 'demo' ? 'demo' : 'api' });
+      return;
+    }
+
+    try {
+      const { user } = await meRequest();
+      const account = mapApiUserToAccount(user);
+      persistUser(account, 'api');
+      set({ currentUser: account, authMode: 'api', authReady: true });
+    } catch {
+      logoutRequest();
+      persistUser(null, 'api');
+      set({ currentUser: null, authMode: 'api', authReady: true });
+    }
+  },
+
+  login: async (email, password) => {
     if (!email.includes('@') || password.length < 4) {
       return { ok: false, error: 'Please enter a valid BECOMING work email and password.' };
     }
-    const matched =
-      DEMO_USERS.find((u) => u.email.toLowerCase() === email.trim().toLowerCase()) ?? {
-        ...DEMO_USERS[0],
-        email: email.trim(),
-      };
-    window.localStorage.setItem('becoming_user_role', matched.role);
-    set({ currentUser: matched });
-    get().logAudit('Signed In', 'Authentication', matched.email);
-    get().addToast({
-      title: `Welcome back, ${matched.name.split(' ')[0]}`,
-      description: `Signed in as ${matched.roleLabel}`,
-      variant: 'success',
-    });
-    return { ok: true };
+    try {
+      const { user } = await loginRequest(email.trim(), password);
+      const account = mapApiUserToAccount(user);
+      persistUser(account, 'api');
+      set({ currentUser: account, authMode: 'api', authReady: true });
+      get().logAudit('Signed In', 'Authentication', account.email);
+      get().addToast({
+        title: `Welcome back, ${account.name.split(' ')[0]}`,
+        description: `Signed in as ${account.roleLabel}`,
+        variant: 'success',
+      });
+      return { ok: true };
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to reach the API. Is the backend running on port 4000?';
+      return { ok: false, error: message };
+    }
   },
 
   loginAsRole: (role) => {
     const user = DEMO_USERS.find((u) => u.role === role) ?? DEMO_USERS[0];
-    window.localStorage.setItem('becoming_user_role', user.role);
-    set({ currentUser: user });
+    setAuthToken(null);
+    persistUser(user, 'demo');
+    set({
+      currentUser: user,
+      authMode: 'demo',
+      authReady: true,
+      providers: INITIAL_PROVIDERS,
+    });
     get().logAudit('Demo Role Login', 'Authentication', user.roleLabel);
     get().addToast({
       title: `Signed in as ${user.roleLabel}`,
-      description: `${user.name} · ${user.title}`,
+      description: 'Demo mode — providers use mock data until you sign in via API.',
       variant: 'info',
     });
   },
@@ -225,8 +352,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (user) {
       get().logAudit('Signed Out', 'Authentication', user.email);
     }
-    window.localStorage.setItem('becoming_user_role', 'LOGGED_OUT');
-    set({ currentUser: null });
+    logoutRequest();
+    persistUser(null, 'api');
+    set({ currentUser: null, authMode: 'api' });
     get().addToast({
       title: 'Signed out safely',
       description: 'Your session has been closed.',
@@ -236,8 +364,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   switchRole: (role) => {
     const user = DEMO_USERS.find((u) => u.role === role) ?? DEMO_USERS[0];
-    window.localStorage.setItem('becoming_user_role', user.role);
-    set({ currentUser: user });
+    setAuthToken(null);
+    persistUser(user, 'demo');
+    set({ currentUser: user, authMode: 'demo', providers: INITIAL_PROVIDERS });
     get().addToast({
       title: `Switched role to ${user.roleLabel}`,
       description: `UI permissions updated for ${user.name}`,
@@ -270,21 +399,27 @@ export const useAppStore = create<AppState>((set, get) => ({
   patients: INITIAL_PATIENTS,
   leads: INITIAL_LEADS,
   treatments: INITIAL_TREATMENTS,
+  treatmentsLoading: false,
   pharmacies: INITIAL_PHARMACIES,
+  pharmaciesLoading: false,
   routingRules: INITIAL_ROUTING_RULES,
   orders: INITIAL_ORDERS,
   alerts: INITIAL_ALERTS,
   notifications: INITIAL_NOTIFICATIONS,
   auditLogs: INITIAL_AUDIT_LOGS,
   settings: INITIAL_SETTINGS,
+  partners: INITIAL_PARTNERS,
+  partnersLoading: false,
+  providers: INITIAL_PROVIDERS,
+  providersLoading: false,
+  messageThreads: INITIAL_MESSAGE_THREADS,
+  payments: INITIAL_PAYMENTS,
   toasts: [],
 
   addToast: (toast) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }));
-    setTimeout(() => {
-      get().dismissToast(id);
-    }, toast.variant === 'sparkle' ? 5000 : 3800);
+    // Auto-dismiss is owned by ToastContainer (supports pause-on-hover).
   },
 
   dismissToast: (id) => {
@@ -598,8 +733,53 @@ export const useAppStore = create<AppState>((set, get) => ({
     return createdPatient;
   },
 
-  // Treatments
-  addTreatment: (data) => {
+  // Treatments / Products
+  fetchTreatments: async () => {
+    if (get().authMode !== 'api' || !getAuthToken()) {
+      set({ treatments: INITIAL_TREATMENTS, treatmentsLoading: false });
+      return;
+    }
+    set({ treatmentsLoading: true });
+    try {
+      const res = await productsApi.listProducts({ limit: 100 });
+      set({ treatments: res.data, treatmentsLoading: false });
+    } catch (err) {
+      set({ treatmentsLoading: false });
+      get().addToast({
+        title: 'Failed to load products',
+        description: err instanceof ApiClientError ? err.message : 'API error',
+        variant: 'error',
+      });
+    }
+  },
+
+  addTreatment: async (data) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await productsApi.createProduct({
+          ...data,
+          basePrice: data.basePrice ?? data.monthlyPrice,
+          imageUrl: data.imageUrl ?? '',
+          shortDescription: data.shortDescription ?? '',
+        });
+        set((state) => ({ treatments: [res.data, ...state.treatments] }));
+        get().logAudit('Created Treatment', 'Treatments', res.data.name);
+        get().addToast({
+          title: 'Product Created',
+          description: `${res.data.name} added to catalog.`,
+          variant: 'success',
+        });
+        return res.data;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not create product',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
     const newTreatment: Treatment = {
       ...data,
       id: `tr-${Date.now()}`,
@@ -616,7 +796,30 @@ export const useAppStore = create<AppState>((set, get) => ({
     return newTreatment;
   },
 
-  updateTreatment: (id, updates) => {
+  updateTreatment: async (id, updates) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await productsApi.updateProduct(id, updates);
+        set((state) => ({
+          treatments: state.treatments.map((t) => (t.id === id ? res.data : t)),
+        }));
+        get().logAudit('Updated Treatment', 'Treatments', updates.name ?? id);
+        get().addToast({
+          title: 'Product Saved',
+          description: 'Catalog, pricing, and coverage updated.',
+          variant: 'success',
+        });
+        return;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not update product',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
     set((state) => ({
       treatments: state.treatments.map((t) => (t.id === id ? { ...t, ...updates } : t)),
     }));
@@ -628,28 +831,79 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
-  toggleTreatmentActive: (id) => {
+  toggleTreatmentActive: async (id) => {
     const tr = get().treatments.find((t) => t.id === id);
     if (!tr) return;
-    set((state) => ({
-      treatments: state.treatments.map((t) => (t.id === id ? { ...t, active: !t.active } : t)),
-    }));
-    get().logAudit(tr.active ? 'Paused Treatment' : 'Activated Treatment', 'Treatments', tr.name);
-    get().addToast({
-      title: tr.active ? 'Treatment Paused' : 'Treatment Activated',
-      description: tr.name,
-      variant: 'info',
-    });
+    await get().updateTreatment(id, { active: !tr.active });
   },
 
-  deleteTreatment: (id) => {
+  deleteTreatment: async (id) => {
     const tr = get().treatments.find((t) => t.id === id);
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        await productsApi.deleteProduct(id);
+      } catch (err) {
+        get().addToast({
+          title: 'Could not delete product',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
     set((state) => ({ treatments: state.treatments.filter((t) => t.id !== id) }));
     get().logAudit('Deleted Treatment', 'Treatments', tr?.name ?? id);
-    get().addToast({ title: 'Treatment Deleted', variant: 'warning' });
+    get().addToast({ title: 'Product Deleted', variant: 'warning' });
   },
 
-  importTreatments: (rows) => {
+  importTreatments: async (rows) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      const created: Treatment[] = [];
+      for (const [idx, row] of rows.entries()) {
+        const res = await productsApi.createProduct({
+          name: row.name,
+          category: row.category,
+          description: `Imported clinical protocol for ${row.name} (${row.medicationName}).`,
+          basePrice: row.monthlyPrice,
+          monthlyPrice: row.monthlyPrice,
+          quarterlyPrice: row.quarterlyPrice,
+          consultationCost: 35,
+          partnerPrice: Math.round(row.monthlyPrice * 0.78),
+          markupType: 'percentage',
+          markupValue: 95,
+          active: true,
+          medications: [
+            {
+              name: row.medicationName,
+              dosage: 'As directed',
+              form: 'Oral Capsule' as const,
+              strength: 'Standard',
+              medicationCost: row.medicationCost,
+            },
+          ] as Treatment['medications'],
+          variants: [
+            {
+              label: 'Standard Clinical Tier',
+              dosageTier: 'Tier 1',
+              priceDelta: 0,
+              sku: `BCM-IMP-${Date.now()}-${idx}`,
+            },
+          ] as Treatment['variants'],
+          availableStates: ['CA', 'TX', 'FL', 'NY', 'IL', 'CO', 'AZ', 'WA', 'MA', 'GA'],
+          assignedPharmacyIds: [],
+        });
+        created.push(res.data);
+      }
+      set((state) => ({ treatments: [...created, ...state.treatments] }));
+      get().logAudit('CSV Imported Treatments', 'Treatments', `${created.length} protocols`);
+      get().addToast({
+        title: `Imported ${created.length} Products`,
+        description: 'New clinical protocols are ready in the catalog.',
+        variant: 'success',
+      });
+      return;
+    }
+
     const created: Treatment[] = rows.map((row, idx) => ({
       id: `tr-imp-${Date.now()}-${idx}`,
       name: row.name,
@@ -662,7 +916,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           id: `med-imp-${Date.now()}-${idx}`,
           name: row.medicationName,
           dosage: 'As directed',
-          form: 'Oral Capsule',
+          form: 'Oral Capsule' as const,
           strength: 'Standard',
           medicationCost: row.medicationCost,
         },
@@ -680,7 +934,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       quarterlyPrice: row.quarterlyPrice,
       consultationCost: 35,
       partnerPrice: Math.round(row.monthlyPrice * 0.78),
-      markupType: 'percentage',
+      markupType: 'percentage' as const,
       markupValue: 95,
       assignedPharmacyIds: ['ph-1'],
       availableStates: ['CA', 'TX', 'FL', 'NY', 'IL', 'CO', 'AZ', 'WA', 'MA', 'GA'],
@@ -697,7 +951,51 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   // Pharmacies & Routing
-  addPharmacy: (data) => {
+  fetchPharmacies: async () => {
+    if (get().authMode !== 'api' || !getAuthToken()) {
+      set({ pharmacies: INITIAL_PHARMACIES, pharmaciesLoading: false });
+      return;
+    }
+    set({ pharmaciesLoading: true });
+    try {
+      const res = await pharmaciesApi.listPharmacies({ limit: 100 });
+      set({
+        pharmacies: res.data.map((p) => ({ ...p, monthlyTrend: p.monthlyTrend ?? [] })),
+        pharmaciesLoading: false,
+      });
+    } catch (err) {
+      set({ pharmaciesLoading: false });
+      get().addToast({
+        title: 'Failed to load pharmacies',
+        description: err instanceof ApiClientError ? err.message : 'API error',
+        variant: 'error',
+      });
+    }
+  },
+
+  addPharmacy: async (data) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await pharmaciesApi.createPharmacy(data);
+        const newPh = { ...res.data, monthlyTrend: res.data.monthlyTrend ?? [] };
+        set((state) => ({ pharmacies: [newPh, ...state.pharmacies] }));
+        get().logAudit('Added Pharmacy', 'Pharmacies', newPh.name);
+        get().addToast({
+          title: 'Pharmacy Partner Added',
+          description: `${newPh.name} (${newPh.code}) created.`,
+          variant: 'success',
+        });
+        return newPh;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not create pharmacy',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
     const newPh: Pharmacy = {
       ...data,
       id: `ph-${Date.now()}`,
@@ -724,7 +1022,28 @@ export const useAppStore = create<AppState>((set, get) => ({
     return newPh;
   },
 
-  updatePharmacy: (id, updates) => {
+  updatePharmacy: async (id, updates) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await pharmaciesApi.updatePharmacy(id, updates);
+        set((state) => ({
+          pharmacies: state.pharmacies.map((p) =>
+            p.id === id ? { ...res.data, monthlyTrend: p.monthlyTrend } : p
+          ),
+        }));
+        get().logAudit('Updated Pharmacy', 'Pharmacies', updates.name ?? id);
+        get().addToast({ title: 'Pharmacy Updated', variant: 'success' });
+        return;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not update pharmacy',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
     set((state) => ({
       pharmacies: state.pharmacies.map((p) => (p.id === id ? { ...p, ...updates } : p)),
     }));
@@ -732,26 +1051,33 @@ export const useAppStore = create<AppState>((set, get) => ({
     get().addToast({ title: 'Pharmacy Updated', variant: 'success' });
   },
 
-  deletePharmacy: (id) => {
+  deletePharmacy: async (id) => {
     const ph = get().pharmacies.find((p) => p.id === id);
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        await pharmaciesApi.deletePharmacy(id);
+      } catch (err) {
+        get().addToast({
+          title: 'Could not delete pharmacy',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
     set((state) => ({ pharmacies: state.pharmacies.filter((p) => p.id !== id) }));
     get().logAudit('Removed Pharmacy', 'Pharmacies', ph?.name ?? id);
     get().addToast({ title: 'Pharmacy Removed', variant: 'warning' });
   },
 
   togglePharmacyState: (pharmacyId, stateCode) => {
-    set((state) => ({
-      pharmacies: state.pharmacies.map((p) => {
-        if (p.id !== pharmacyId) return p;
-        const has = p.licensedStates.includes(stateCode);
-        return {
-          ...p,
-          licensedStates: has
-            ? p.licensedStates.filter((s) => s !== stateCode)
-            : [...p.licensedStates, stateCode],
-        };
-      }),
-    }));
+    const ph = get().pharmacies.find((p) => p.id === pharmacyId);
+    if (!ph) return;
+    const has = ph.licensedStates.includes(stateCode);
+    const licensedStates = has
+      ? ph.licensedStates.filter((s) => s !== stateCode)
+      : [...ph.licensedStates, stateCode];
+    void get().updatePharmacy(pharmacyId, { licensedStates });
   },
 
   addRoutingRule: (rule) => {
@@ -958,6 +1284,331 @@ export const useAppStore = create<AppState>((set, get) => ({
     get().addToast({
       title: nextConnected ? `${target.name} Connected` : `${target.name} Disconnected`,
       variant: nextConnected ? 'success' : 'warning',
+    });
+  },
+
+  fetchPartners: async () => {
+    if (get().authMode !== 'api' || !getAuthToken()) {
+      set({ partners: INITIAL_PARTNERS, partnersLoading: false });
+      return;
+    }
+    set({ partnersLoading: true });
+    try {
+      const res = await affiliatesApi.listAffiliates({ limit: 100 });
+      set({
+        partners: res.data.map((a) => ({
+          ...a,
+          lastActivityAt: a.lastActivityAt ?? a.contractStart,
+          phone: a.phone ?? '',
+        })),
+        partnersLoading: false,
+      });
+    } catch (err) {
+      set({ partnersLoading: false });
+      get().addToast({
+        title: 'Failed to load affiliates',
+        description: err instanceof ApiClientError ? err.message : 'API error',
+        variant: 'error',
+      });
+    }
+  },
+
+  addPartner: async (partner) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const subdomain =
+          partner.storefront?.subdomain ||
+          partner.code.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+        const res = await affiliatesApi.createAffiliate({
+          name: partner.name,
+          code: partner.code,
+          contactName: partner.contactName,
+          email: partner.email,
+          phone: partner.phone,
+          city: partner.city,
+          state: partner.state,
+          status: partner.status,
+          tier: partner.tier,
+          contractStart: partner.contractStart.slice(0, 10),
+          notes: partner.notes,
+          storefront: partner.storefront ?? {
+            brandName: partner.name,
+            subdomain,
+            primaryColor: '#0B0B10',
+            accentColor: '#F5A623',
+            isPublished: false,
+            supportEmail: partner.email,
+          },
+          account: partner.account ?? {
+            legalName: partner.name,
+            billingEmail: partner.email,
+            payoutMethod: 'ach',
+          },
+          commission: partner.commission ?? {
+            defaultType: 'percentage',
+            defaultRate: 10,
+            rules: [],
+          },
+          productIds: partner.productIds,
+        });
+        set((state) => ({ partners: [res.data, ...state.partners] }));
+        get().logAudit('Created Partner', 'Partners', res.data.name);
+        get().addToast({
+          title: 'Affiliate Added',
+          description: `${res.data.name} · storefront ${res.data.storefront?.subdomain ?? ''}`,
+          variant: 'success',
+        });
+        return res.data;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not create affiliate',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
+    const created: Partner = {
+      ...partner,
+      id: `ptn-${Date.now()}`,
+      patientsReferred: 0,
+      monthlyRevenue: 0,
+      lastActivityAt: new Date().toISOString(),
+    };
+    set((state) => ({ partners: [created, ...state.partners] }));
+    get().logAudit('Created Partner', 'Partners', created.name);
+    get().addToast({ title: 'Partner Added', description: created.name, variant: 'success' });
+    return created;
+  },
+
+  updatePartner: async (id, updates) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await affiliatesApi.updateAffiliate(id, updates as Partial<affiliatesApi.AffiliateWritePayload>);
+        set((state) => ({
+          partners: state.partners.map((p) => (p.id === id ? res.data : p)),
+        }));
+        get().logAudit('Updated Partner', 'Partners', id);
+        get().addToast({ title: 'Affiliate Updated', variant: 'success' });
+        return;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not update affiliate',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
+    set((state) => ({
+      partners: state.partners.map((p) =>
+        p.id === id ? { ...p, ...updates, lastActivityAt: new Date().toISOString() } : p
+      ),
+    }));
+    get().logAudit('Updated Partner', 'Partners', id);
+    get().addToast({ title: 'Partner Updated', variant: 'success' });
+  },
+
+  deletePartner: async (id) => {
+    const target = get().partners.find((p) => p.id === id);
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        await affiliatesApi.deleteAffiliate(id);
+      } catch (err) {
+        get().addToast({
+          title: 'Could not delete affiliate',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+    set((state) => ({ partners: state.partners.filter((p) => p.id !== id) }));
+    get().logAudit('Deleted Partner', 'Partners', target?.name ?? id);
+    get().addToast({ title: 'Affiliate Removed', variant: 'warning' });
+  },
+
+  fetchProviders: async (params = {}) => {
+    if (get().authMode !== 'api' || !getAuthToken()) {
+      set({ providers: INITIAL_PROVIDERS, providersLoading: false });
+      return;
+    }
+    set({ providersLoading: true });
+    try {
+      const res = await providersApi.listProviders({
+        limit: 100,
+        q: params.q,
+        status: params.status,
+        specialty: params.specialty,
+      });
+      const normalized = res.data.map((p) => ({
+        ...p,
+        phone: p.phone ?? '',
+        lastActiveAt: p.lastActiveAt ?? p.joinedDate,
+        notes: p.notes ?? undefined,
+      }));
+      set({ providers: normalized, providersLoading: false });
+    } catch (err) {
+      set({ providersLoading: false });
+      get().addToast({
+        title: 'Failed to load providers',
+        description: err instanceof ApiClientError ? err.message : 'API error',
+        variant: 'error',
+      });
+    }
+  },
+
+  addProvider: async (provider) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await providersApi.createProvider(provider);
+        set((state) => ({ providers: [res.data, ...state.providers] }));
+        get().logAudit(
+          'Created Provider',
+          'Providers',
+          `${res.data.firstName} ${res.data.lastName}, ${res.data.credentials}`
+        );
+        get().addToast({
+          title: 'Provider Added',
+          description: `Dr. ${res.data.lastName} is now in the directory.`,
+          variant: 'success',
+        });
+        return res.data;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not create provider',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
+    const created: Provider = {
+      ...provider,
+      id: `prv-${Date.now()}`,
+      consultsCompleted: 0,
+      avgReviewHours: 0,
+      joinedDate: new Date().toISOString().slice(0, 10),
+      lastActiveAt: new Date().toISOString(),
+    };
+    set((state) => ({ providers: [created, ...state.providers] }));
+    get().logAudit(
+      'Created Provider',
+      'Providers',
+      `${created.firstName} ${created.lastName}, ${created.credentials}`
+    );
+    get().addToast({
+      title: 'Provider Added',
+      description: `Dr. ${created.lastName} is now in the directory.`,
+      variant: 'success',
+    });
+    return created;
+  },
+
+  updateProvider: async (id, updates) => {
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        const res = await providersApi.updateProvider(id, updates);
+        set((state) => ({
+          providers: state.providers.map((p) => (p.id === id ? res.data : p)),
+        }));
+        get().logAudit('Updated Provider', 'Providers', id);
+        get().addToast({ title: 'Provider Updated', variant: 'success' });
+        return;
+      } catch (err) {
+        get().addToast({
+          title: 'Could not update provider',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+
+    set((state) => ({
+      providers: state.providers.map((p) =>
+        p.id === id ? { ...p, ...updates, lastActiveAt: new Date().toISOString() } : p
+      ),
+    }));
+    get().logAudit('Updated Provider', 'Providers', id);
+    get().addToast({ title: 'Provider Updated', variant: 'success' });
+  },
+
+  deleteProvider: async (id) => {
+    const target = get().providers.find((p) => p.id === id);
+    if (get().authMode === 'api' && getAuthToken()) {
+      try {
+        await providersApi.deleteProvider(id);
+      } catch (err) {
+        get().addToast({
+          title: 'Could not delete provider',
+          description: err instanceof ApiClientError ? err.message : 'API error',
+          variant: 'error',
+        });
+        throw err;
+      }
+    }
+    set((state) => ({ providers: state.providers.filter((p) => p.id !== id) }));
+    get().logAudit(
+      'Deleted Provider',
+      'Providers',
+      target ? `${target.firstName} ${target.lastName}` : id
+    );
+    get().addToast({ title: 'Provider Removed', variant: 'warning' });
+  },
+
+  markThreadRead: (id) => {
+    set((state) => ({
+      messageThreads: state.messageThreads.map((t) => (t.id === id ? { ...t, unread: 0 } : t)),
+    }));
+  },
+
+  sendThreadMessage: (threadId, body) => {
+    const user = get().currentUser;
+    const trimmed = body.trim();
+    if (!trimmed) return;
+    set((state) => ({
+      messageThreads: state.messageThreads.map((t) => {
+        if (t.id !== threadId) return t;
+        return {
+          ...t,
+          unread: 0,
+          updatedAt: new Date().toISOString(),
+          messages: [
+            ...t.messages,
+            {
+              id: `m-${Date.now()}`,
+              sender: user?.name ?? 'You',
+              senderRole: user?.roleLabel ?? 'Admin',
+              body: trimmed,
+              createdAt: new Date().toISOString(),
+              isMine: true,
+            },
+          ],
+        };
+      }),
+    }));
+    get().addToast({ title: 'Message Sent', variant: 'success' });
+  },
+
+  updatePaymentStatus: (id, status) => {
+    set((state) => ({
+      payments: state.payments.map((p) => {
+        if (p.id !== id) return p;
+        const next = { ...p, status };
+        if (status === 'Refunded' || status === 'Failed') {
+          next.net = 0;
+        }
+        return next;
+      }),
+    }));
+    get().logAudit(`Payment ${status}`, 'Payments', id);
+    get().addToast({
+      title: `Payment marked ${status}`,
+      variant: status === 'Succeeded' ? 'success' : status === 'Refunded' ? 'warning' : 'info',
     });
   },
 }));

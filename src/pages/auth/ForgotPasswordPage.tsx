@@ -27,7 +27,7 @@ export const ForgotPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--bg)] text-[var(--text)]">
+    <div className="h-full overflow-y-auto flex items-center justify-center p-6 bg-[var(--bg)] text-[var(--text)]">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -42,7 +42,7 @@ export const ForgotPasswordPage: React.FC = () => {
           {!submitted ? (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <h1 className="font-serif-display text-2xl font-semibold text-[var(--text)]">
+                <h1 className="text-2xl font-semibold text-[var(--text)]">
                   Reset your password
                 </h1>
                 <p className="mt-1.5 text-sm text-[var(--muted)]">
@@ -63,7 +63,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="victoria@becominghealth.io"
-                    className="w-full h-11 pl-10 pr-4 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[#F5A623] focus:outline-none"
+                    className="w-full h-11 pl-10 pr-4 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -75,7 +75,7 @@ export const ForgotPasswordPage: React.FC = () => {
               <div className="text-center">
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[#F5A623]"
+                  className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Back to Sign In
@@ -87,7 +87,7 @@ export const ForgotPasswordPage: React.FC = () => {
               <div className="w-12 h-12 rounded-2xl bg-[#3DDC97]/14 text-[#3DDC97] mx-auto flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h1 className="font-serif-display text-2xl font-semibold text-[var(--text)]">
+              <h1 className="text-2xl font-semibold text-[var(--text)]">
                 Check your inbox
               </h1>
               <p className="text-sm text-[var(--muted)] leading-relaxed">
@@ -104,7 +104,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="text-xs text-[var(--muted)] hover:text-[#F5A623] cursor-pointer"
+                  className="text-xs text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
                 >
                   Try a different email address
                 </button>

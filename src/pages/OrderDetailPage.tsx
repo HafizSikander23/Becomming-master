@@ -79,16 +79,16 @@ export const OrderDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/orders')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[#F5A623] mb-3 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] mb-3 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Orders
         </button>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)] tabular-nums">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)] tabular-nums">
                 {order.id}
               </h1>
               <Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge>
@@ -175,7 +175,7 @@ export const OrderDetailPage: React.FC = () => {
                           'w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all',
                           done
                             ? 'bg-gold-gradient text-[#16120B] shadow-[0_4px_16px_rgba(245,166,35,0.3)]'
-                            : 'bg-[var(--elevated)] border border-[var(--border)] text-[var(--muted)] group-hover:border-[#F5A623]/60',
+                            : 'bg-[var(--elevated)] border border-[var(--border)] text-[var(--muted)] group-hover:border-[var(--border)]',
                           active && 'ring-4 ring-[#F5A623]/25'
                         )}
                       >
@@ -205,7 +205,7 @@ export const OrderDetailPage: React.FC = () => {
             <User className="w-4 h-4" />
             Patient Profile
           </div>
-          <div className="font-serif-display text-lg font-semibold text-[var(--text)]">
+          <div className="text-lg font-semibold text-[var(--text)]">
             {order.patientName}
           </div>
           <div className="mt-1 text-xs text-[var(--muted)]">
@@ -218,7 +218,7 @@ export const OrderDetailPage: React.FC = () => {
             <FlaskConical className="w-4 h-4" />
             Prescribed Treatment
           </div>
-          <div className="font-serif-display text-lg font-semibold text-[var(--text)] truncate">
+          <div className="text-lg font-semibold text-[var(--text)] truncate">
             {order.treatmentName}
           </div>
           <div className="mt-1 text-xs text-[var(--muted)]">
@@ -231,7 +231,7 @@ export const OrderDetailPage: React.FC = () => {
             <Building2 className="w-4 h-4" />
             Fulfilling Pharmacy
           </div>
-          <div className="font-serif-display text-lg font-semibold text-[var(--text)] truncate">
+          <div className="text-lg font-semibold text-[var(--text)] truncate">
             {order.pharmacyName}
           </div>
           <div className="mt-1 text-xs text-[var(--muted)]">
@@ -244,7 +244,7 @@ export const OrderDetailPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 space-y-6">
           <Card>
-            <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mb-4">
+            <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
               Payment Breakdown
             </h3>
             <dl className="space-y-3 text-sm">
@@ -264,7 +264,7 @@ export const OrderDetailPage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
                 <dt className="font-semibold text-[var(--text)]">Total Captured</dt>
-                <dd className="font-serif-display text-2xl font-semibold text-gold-gradient tabular-nums">
+                <dd className="text-2xl font-semibold text-gold-gradient tabular-nums">
                   {formatCurrency(order.amount)}
                 </dd>
               </div>
@@ -272,7 +272,7 @@ export const OrderDetailPage: React.FC = () => {
           </Card>
 
           <Card className="space-y-4">
-            <h3 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+            <h3 className="text-lg font-semibold text-[var(--text)]">
               Order Notes ({order.notes.length})
             </h3>
             {can('orders', 'edit') && (
@@ -281,7 +281,7 @@ export const OrderDetailPage: React.FC = () => {
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Add pharmacy or billing note..."
-                  className="flex-1 h-10 px-3 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+                  className="flex-1 h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
                 <Button type="submit" variant="secondary" size="md" leftIcon={<Send className="w-3.5 h-3.5" />}>
                   Add
@@ -295,7 +295,7 @@ export const OrderDetailPage: React.FC = () => {
                 order.notes.map((n) => (
                   <div
                     key={n.id}
-                    className="p-3 rounded-[10px] bg-[var(--elevated)]/60 border border-[var(--border)] text-xs"
+                    className="p-3 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] text-xs"
                   >
                     <div className="flex justify-between text-[var(--muted)] mb-1">
                       <span className="font-semibold text-[var(--text)]">{n.author}</span>
@@ -310,7 +310,7 @@ export const OrderDetailPage: React.FC = () => {
         </div>
 
         <Card className="lg:col-span-7">
-          <h3 className="font-serif-display text-lg font-semibold text-[var(--text)] mb-5">
+          <h3 className="text-lg font-semibold text-[var(--text)] mb-5">
             Status History Timeline
           </h3>
           <div className="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[var(--border)]">

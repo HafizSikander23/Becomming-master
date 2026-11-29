@@ -32,7 +32,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           <div className="w-14 h-14 rounded-2xl bg-[#FF5C6C]/12 text-[#FF5C6C] mx-auto flex items-center justify-center mb-4">
             <ShieldAlert className="w-7 h-7" />
           </div>
-          <h2 className="font-serif-display text-2xl font-semibold text-[var(--text)]">
+          <h2 className="text-2xl font-semibold text-[var(--text)]">
             Access Restricted
           </h2>
           <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">
@@ -40,7 +40,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
             view this module. Switch roles or contact a Super Admin to update the permission matrix.
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Button variant="primary" onClick={() => navigate('/')}>
+            <Button variant="primary" onClick={() => navigate('/dashboard')}>
               Return to Dashboard
             </Button>
           </div>

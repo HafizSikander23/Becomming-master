@@ -31,7 +31,7 @@ export const Tabs: React.FC<TabsProps> = ({
       <div
         role="tablist"
         className={cn(
-          'inline-flex items-center p-1 rounded-[12px] bg-[var(--elevated)] border border-[var(--border)] overflow-x-auto max-w-full',
+          'inline-flex items-center p-1 rounded-full bg-[var(--elevated)] border border-[var(--border)] overflow-x-auto max-w-full',
           className
         )}
       >
@@ -45,7 +45,7 @@ export const Tabs: React.FC<TabsProps> = ({
               aria-selected={isActive}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'relative px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-[9px] whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-2',
+                'relative px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-2',
                 isActive ? 'text-[#16120B]' : 'text-[var(--muted)] hover:text-[var(--text)]'
               )}
             >
@@ -53,19 +53,14 @@ export const Tabs: React.FC<TabsProps> = ({
                 <motion.span
                   layoutId={layoutId}
                   transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                  className="absolute inset-0 rounded-[9px] bg-gold-gradient shadow-sm"
+                  className="absolute inset-0 rounded-full bg-[var(--primary)] shadow-sm"
                 />
               )}
               <span className="relative z-10 flex items-center gap-1.5">
                 {tab.icon}
                 {tab.label}
                 {tab.count !== undefined && (
-                  <span
-                    className={cn(
-                      'text-[11px] tabular-nums',
-                      isActive ? 'text-[#16120B]/80' : 'text-[var(--muted)]'
-                    )}
-                  >
+                  <span className={cn('text-[11px] tabular-nums', isActive ? 'text-[#16120B]/75' : 'text-[var(--muted)]')}>
                     ({tab.count})
                   </span>
                 )}
@@ -80,10 +75,7 @@ export const Tabs: React.FC<TabsProps> = ({
   return (
     <div
       role="tablist"
-      className={cn(
-        'flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto',
-        className
-      )}
+      className={cn('flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto', className)}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -108,7 +100,7 @@ export const Tabs: React.FC<TabsProps> = ({
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                className="absolute left-0 right-0 bottom-0 h-[2px] bg-gold-gradient rounded-full"
+                className="absolute left-0 right-0 bottom-0 h-0.5 bg-[var(--accent)] rounded-full"
               />
             )}
           </button>

@@ -4,10 +4,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
   Building2,
+  CreditCard,
   FlaskConical,
+  Handshake,
   LayoutDashboard,
+  MessageSquare,
   Search,
   ShoppingBag,
+  Stethoscope,
   UserPlus,
   Users,
   X,
@@ -131,7 +135,7 @@ export const CommandPalette: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="relative z-10 w-full max-w-2xl rounded-[16px] bg-[var(--surface)] border border-[var(--border)] shadow-2xl overflow-hidden"
+            className="relative z-10 w-full max-w-2xl rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl overflow-hidden"
           >
             <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border)]">
               <Search className="w-4 h-4 text-[#F5A623] shrink-0" />
@@ -161,18 +165,22 @@ export const CommandPalette: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {[
-                      { label: 'Dashboard', path: '/', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
+                      { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
                       { label: 'Command Center', path: '/command-center', icon: <Activity className="w-3.5 h-3.5" /> },
                       { label: 'Patients', path: '/patients', icon: <Users className="w-3.5 h-3.5" /> },
                       { label: 'Leads Pipeline', path: '/leads', icon: <UserPlus className="w-3.5 h-3.5" /> },
                       { label: 'Orders', path: '/orders', icon: <ShoppingBag className="w-3.5 h-3.5" /> },
                       { label: 'Treatments', path: '/treatments', icon: <FlaskConical className="w-3.5 h-3.5" /> },
+                      { label: 'Partners', path: '/partners', icon: <Handshake className="w-3.5 h-3.5" /> },
+                      { label: 'Providers', path: '/providers', icon: <Stethoscope className="w-3.5 h-3.5" /> },
+                      { label: 'Messenger', path: '/messenger', icon: <MessageSquare className="w-3.5 h-3.5" /> },
+                      { label: 'Payments', path: '/payments', icon: <CreditCard className="w-3.5 h-3.5" /> },
                     ].map((item) => (
                       <button
                         key={item.path}
                         type="button"
                         onClick={() => go(item.path)}
-                        className="flex items-center gap-2 px-3 py-2 rounded-[10px] text-xs font-medium text-[var(--text)] bg-[var(--elevated)]/60 hover:bg-[#F5A623]/15 hover:text-[#F5A623] transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text)] bg-[var(--elevated)]/60 hover:bg-[#F5A623]/15 hover:text-[var(--text)] transition-colors cursor-pointer"
                       >
                         {item.icon}
                         <span>{item.label}</span>
@@ -199,7 +207,7 @@ export const CommandPalette: React.FC = () => {
                         key={p.id}
                         type="button"
                         onClick={() => go(`/patients/${p.id}`)}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <Users className="w-4 h-4 text-[#F5A623] shrink-0" />
@@ -230,7 +238,7 @@ export const CommandPalette: React.FC = () => {
                         key={o.id}
                         type="button"
                         onClick={() => go(`/orders/${o.id}`)}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <ShoppingBag className="w-4 h-4 text-[#F5A623] shrink-0" />
@@ -261,7 +269,7 @@ export const CommandPalette: React.FC = () => {
                         key={l.id}
                         type="button"
                         onClick={() => go('/leads')}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <UserPlus className="w-4 h-4 text-[#F5A623] shrink-0" />
@@ -292,7 +300,7 @@ export const CommandPalette: React.FC = () => {
                         key={t.id}
                         type="button"
                         onClick={() => go(`/treatments/${t.id}`)}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <FlaskConical className="w-4 h-4 text-[#F5A623] shrink-0" />
@@ -325,7 +333,7 @@ export const CommandPalette: React.FC = () => {
                         key={ph.id}
                         type="button"
                         onClick={() => go(`/pharmacies/${ph.id}`)}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--elevated)] transition-colors text-left cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <Building2 className="w-4 h-4 text-[#F5A623] shrink-0" />

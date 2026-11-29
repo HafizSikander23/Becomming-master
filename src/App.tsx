@@ -3,10 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { PortalLayout } from './layouts/PortalLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { SessionBootstrap } from './components/SessionBootstrap';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { CommandCenterPage } from './pages/CommandCenterPage';
 import { PatientsPage } from './pages/PatientsPage';
@@ -18,28 +20,34 @@ import { TreatmentsPage } from './pages/TreatmentsPage';
 import { TreatmentDetailPage } from './pages/TreatmentDetailPage';
 import { PharmaciesPage } from './pages/PharmaciesPage';
 import { PharmacyDetailPage } from './pages/PharmacyDetailPage';
+import { PartnersPage } from './pages/PartnersPage';
+import { ProvidersPage } from './pages/ProvidersPage';
+import { MessengerPage } from './pages/MessengerPage';
+import { PaymentsPage } from './pages/PaymentsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
-        <Routes>
-          {/* Public Auth Routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <SessionBootstrap>
+          <Routes>
+            {/* Public marketing site */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-          {/* Protected Nested Master Admin Portal */}
-          <Route
-            element={
-              <ProtectedRoute>
-                <PortalLayout />
-              </ProtectedRoute>
-            }
-          >
+            {/* Protected Nested Master Admin Portal */}
             <Route
-              path="/"
+              element={
+                <ProtectedRoute>
+                  <PortalLayout />
+                </ProtectedRoute>
+              }
+            >
+            <Route
+              path="/dashboard"
               element={
                 <ProtectedRoute requiredModule="dashboard">
                   <DashboardPage />
@@ -135,6 +143,38 @@ export default function App() {
               }
             />
             <Route
+              path="/partners"
+              element={
+                <ProtectedRoute requiredModule="partners">
+                  <PartnersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/providers"
+              element={
+                <ProtectedRoute requiredModule="providers">
+                  <ProvidersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/messenger"
+              element={
+                <ProtectedRoute requiredModule="messenger">
+                  <MessengerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/payments"
+              element={
+                <ProtectedRoute requiredModule="payments">
+                  <PaymentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/settings"
               element={
                 <ProtectedRoute requiredModule="settings">
@@ -142,12 +182,13 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-          </Route>
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
 
-        <ToastContainer />
+          <ToastContainer />
+        </SessionBootstrap>
       </BrowserRouter>
     </MotionConfig>
   );

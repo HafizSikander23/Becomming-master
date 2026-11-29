@@ -135,17 +135,17 @@ export const CommandCenterPage: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
             Operations Command Center
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Live clinical dispatch telemetry, SLA exception triage, and real-time network health.
+            Live dispatch telemetry, SLA triage, and network health.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="secondary"
             size="sm"
@@ -184,7 +184,7 @@ export const CommandCenterPage: React.FC = () => {
 
       {/* Critical Alerts Priority Banner */}
       {criticalOpenAlerts.length > 0 && (
-        <div className="rounded-[16px] bg-[#FF5C6C]/10 border border-[#FF5C6C]/35 p-5 space-y-3">
+        <div className="rounded-xl bg-[#FF5C6C]/10 border border-[#FF5C6C]/35 p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#FF5C6C]">
               <AlertOctagon className="w-4 h-4 shrink-0" />
@@ -195,7 +195,7 @@ export const CommandCenterPage: React.FC = () => {
             {criticalOpenAlerts.map((alert) => (
               <div
                 key={alert.id}
-                className="p-4 rounded-[12px] bg-[var(--surface)] border border-[#FF5C6C]/30 flex flex-col justify-between gap-3"
+                className="p-4 rounded-lg bg-[var(--surface)] border border-[#FF5C6C]/30 flex flex-col justify-between gap-3"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -250,7 +250,7 @@ export const CommandCenterPage: React.FC = () => {
       <Card>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+            <h2 className="text-lg font-semibold text-[var(--text)]">
               Live Order Status Board
             </h2>
             <p className="text-xs text-[var(--muted)]">Click any pipeline stage to filter orders</p>
@@ -262,9 +262,9 @@ export const CommandCenterPage: React.FC = () => {
               key={st}
               type="button"
               onClick={() => navigate(`/orders?status=${encodeURIComponent(st)}`)}
-              className="p-3.5 rounded-[12px] bg-[var(--elevated)]/60 border border-[var(--border)] hover:border-[#F5A623]/60 text-left transition-all cursor-pointer group"
+              className="p-3.5 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] hover:border-[color-mix(in_srgb,var(--border)_50%,var(--muted))] text-left transition-all cursor-pointer group"
             >
-              <div className="font-serif-display text-2xl font-semibold text-[var(--text)] group-hover:text-[#F5A623] tabular-nums">
+              <div className="text-2xl font-semibold text-[var(--text)] group-hover:text-[var(--text)] tabular-nums">
                 {orderCountsByStatus[st] ?? 0}
               </div>
               <div className="mt-1 text-xs text-[var(--muted)] truncate">{st}</div>
@@ -279,7 +279,7 @@ export const CommandCenterPage: React.FC = () => {
         <Card className="xl:col-span-7 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
+              <h2 className="text-xl font-semibold text-[var(--text)]">
                 Real-Time Event & Alert Feed
               </h2>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -309,7 +309,7 @@ export const CommandCenterPage: React.FC = () => {
                 type="checkbox"
                 checked={showResolved}
                 onChange={(e) => setShowResolved(e.target.checked)}
-                className="rounded accent-[#F5A623]"
+                className="rounded accent-[var(--accent)]"
               />
               <span>Show resolved</span>
             </label>
@@ -336,7 +336,7 @@ export const CommandCenterPage: React.FC = () => {
                     exit={{ opacity: 0, height: 0 }}
                     transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     className={cn(
-                      'p-4 rounded-[12px] border bg-[var(--elevated)]/55 flex flex-col sm:flex-row sm:items-start justify-between gap-3',
+                      'p-4 rounded-lg border bg-[var(--elevated)]/55 flex flex-col sm:flex-row sm:items-start justify-between gap-3',
                       alert.status === 'resolved'
                         ? 'opacity-60 border-[var(--border)]'
                         : 'border-[var(--border)]'
@@ -402,7 +402,7 @@ export const CommandCenterPage: React.FC = () => {
         {/* Pending Items Needing Attention + System Health */}
         <div className="xl:col-span-5 space-y-6">
           <Card className="space-y-5">
-            <h2 className="font-serif-display text-xl font-semibold text-[var(--text)]">
+            <h2 className="text-xl font-semibold text-[var(--text)]">
               Pending Items Needing Attention
             </h2>
 
@@ -421,7 +421,7 @@ export const CommandCenterPage: React.FC = () => {
                 </button>
               </div>
               {pendingApprovalOrders.length === 0 ? (
-                <div className="p-3 rounded-[10px] bg-[#3DDC97]/10 text-xs text-[#3DDC97] flex items-center gap-2">
+                <div className="p-3 rounded-lg bg-[#3DDC97]/10 text-xs text-[#3DDC97] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4" />
                   All clinical orders are reviewed!
                 </div>
@@ -429,7 +429,7 @@ export const CommandCenterPage: React.FC = () => {
                 pendingApprovalOrders.slice(0, 3).map((o) => (
                   <div
                     key={o.id}
-                    className="p-3 rounded-[10px] bg-[var(--elevated)]/65 border border-[var(--border)] flex items-center justify-between gap-2"
+                    className="p-3 rounded-lg bg-[var(--elevated)]/65 border border-[var(--border)] flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-[var(--text)] truncate">
@@ -470,7 +470,7 @@ export const CommandCenterPage: React.FC = () => {
                 </button>
               </div>
               {unassignedLeads.length === 0 ? (
-                <div className="p-3 rounded-[10px] bg-[#3DDC97]/10 text-xs text-[#3DDC97] flex items-center gap-2">
+                <div className="p-3 rounded-lg bg-[#3DDC97]/10 text-xs text-[#3DDC97] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4" />
                   Every inbound lead has a concierge owner.
                 </div>
@@ -478,7 +478,7 @@ export const CommandCenterPage: React.FC = () => {
                 unassignedLeads.map((l) => (
                   <div
                     key={l.id}
-                    className="p-3 rounded-[10px] bg-[var(--elevated)]/65 border border-[var(--border)] flex items-center justify-between gap-2"
+                    className="p-3 rounded-lg bg-[var(--elevated)]/65 border border-[var(--border)] flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-[var(--text)] truncate">
@@ -516,7 +516,7 @@ export const CommandCenterPage: React.FC = () => {
                 <div
                   key={ph.id}
                   onClick={() => navigate(`/pharmacies/${ph.id}`)}
-                  className="p-3 rounded-[10px] bg-[var(--elevated)]/65 border border-[#FFB020]/30 flex items-center justify-between gap-2 cursor-pointer hover:border-[#F5A623]"
+                  className="p-3 rounded-lg bg-[var(--elevated)]/65 border border-[#FFB020]/30 flex items-center justify-between gap-2 cursor-pointer hover:border-[#FFB020]/60 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-[var(--text)] truncate">
@@ -536,7 +536,7 @@ export const CommandCenterPage: React.FC = () => {
           <Card className="space-y-4">
             <div className="flex items-center gap-2">
               <Server className="w-4 h-4 text-[#F5A623]" />
-              <h2 className="font-serif-display text-lg font-semibold text-[var(--text)]">
+              <h2 className="text-lg font-semibold text-[var(--text)]">
                 System & Integration Health
               </h2>
             </div>
@@ -546,7 +546,7 @@ export const CommandCenterPage: React.FC = () => {
                 return (
                   <div
                     key={svc.name}
-                    className="p-3 rounded-[10px] bg-[var(--elevated)]/60 border border-[var(--border)] flex items-center justify-between gap-3"
+                    className="p-3 rounded-lg bg-[var(--elevated)]/60 border border-[var(--border)] flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="relative flex h-2.5 w-2.5 shrink-0">

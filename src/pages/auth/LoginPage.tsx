@@ -13,14 +13,14 @@ export const LoginPage: React.FC = () => {
   const login = useAppStore((s) => s.login);
   const loginAsRole = useAppStore((s) => s.loginAsRole);
 
-  const [email, setEmail] = useState('victoria@becominghealth.io');
-  const [password, setPassword] = useState('Becoming#2026');
+  const [email, setEmail] = useState('admin@becoming.local');
+  const [password, setPassword] = useState('Admin123!');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !email.includes('@')) {
@@ -33,24 +33,25 @@ export const LoginPage: React.FC = () => {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      const res = login(email, password, remember);
-      setLoading(false);
+    try {
+      const res = await login(email, password, remember);
       if (!res.ok) {
         setError(res.error || 'Authentication failed.');
       } else {
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true });
       }
-    }, 550);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleQuickRole = (role: RoleId) => {
     loginAsRole(role);
-    navigate('/', { replace: true });
+    navigate('/dashboard', { replace: true });
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[var(--bg)] text-[var(--text)]">
+    <div className="h-full overflow-y-auto grid lg:grid-cols-12 bg-[var(--bg)] text-[var(--text)]">
       {/* Left Brand Panel with Animated Gold Wave Background */}
       <div className="relative lg:col-span-6 xl:col-span-7 hidden lg:flex flex-col justify-between p-12 bg-[#0B0B10] text-[#F5F1E8] overflow-hidden border-r border-[#2A2A35]">
         {/* Animated Gold Wave SVGs */}
@@ -121,7 +122,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <div className="relative z-10 max-w-xl space-y-6">
-          <h1 className="font-serif-display text-4xl xl:text-5xl font-semibold leading-[1.15] text-[#F5F1E8]">
+          <h1 className="text-4xl xl:text-5xl font-semibold leading-[1.15] text-[#F5F1E8]">
             Precision clinical operations for modern longevity.
           </h1>
           <p className="text-base text-[#9B98A3] leading-relaxed">
@@ -131,19 +132,19 @@ export const LoginPage: React.FC = () => {
 
           <div className="grid grid-cols-3 gap-6 pt-4 border-t border-[#2A2A35]">
             <div>
-              <div className="font-serif-display text-2xl font-semibold text-gold-gradient tabular-nums">
+              <div className="text-2xl font-semibold text-gold-gradient tabular-nums">
                 48 States
               </div>
               <div className="mt-1 text-xs text-[#9B98A3]">Active pharmacy licensing</div>
             </div>
             <div>
-              <div className="font-serif-display text-2xl font-semibold text-gold-gradient tabular-nums">
+              <div className="text-2xl font-semibold text-gold-gradient tabular-nums">
                 15.8 hrs
               </div>
               <div className="mt-1 text-xs text-[#9B98A3]">Avg fulfillment speed</div>
             </div>
             <div>
-              <div className="font-serif-display text-2xl font-semibold text-gold-gradient tabular-nums">
+              <div className="text-2xl font-semibold text-gold-gradient tabular-nums">
                 98.1%
               </div>
               <div className="mt-1 text-xs text-[#9B98A3]">Cold-chain SLA accuracy</div>
@@ -170,7 +171,7 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <h2 className="font-serif-display text-3xl font-semibold text-[var(--text)]">
+            <h2 className="text-3xl font-semibold text-[var(--text)]">
               Sign in to Master Portal
             </h2>
             <p className="mt-2 text-sm text-[var(--muted)]">
@@ -181,7 +182,7 @@ export const LoginPage: React.FC = () => {
           {error && (
             <div
               role="alert"
-              className="rounded-[12px] bg-[#FF5C6C]/12 border border-[#FF5C6C]/30 px-4 py-3 flex items-start gap-2.5 text-sm text-[#FF5C6C]"
+              className="rounded-lg bg-[#FF5C6C]/12 border border-[#FF5C6C]/30 px-4 py-3 flex items-start gap-2.5 text-sm text-[#FF5C6C]"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
@@ -200,7 +201,7 @@ export const LoginPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@becominghealth.io"
-                  className="w-full h-11 pl-10 pr-4 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[#F5A623] focus:outline-none transition-colors"
+                  className="w-full h-11 pl-10 pr-4 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none transition-colors"
                 />
               </div>
             </div>
@@ -222,7 +223,7 @@ export const LoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full h-11 pl-10 pr-11 rounded-[10px] bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[#F5A623] focus:outline-none transition-colors"
+                  className="w-full h-11 pl-10 pr-11 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -241,7 +242,7 @@ export const LoginPage: React.FC = () => {
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => setRemember(e.target.checked)}
-                  className="w-4 h-4 rounded accent-[#F5A623]"
+                  className="w-4 h-4 rounded accent-[var(--accent)]"
                 />
                 <span>Remember this workstation for 30 days</span>
               </label>
@@ -262,7 +263,7 @@ export const LoginPage: React.FC = () => {
           {/* Demo Role Switcher */}
           <div className="pt-5 border-t border-[var(--border)]">
             <div className="text-xs font-medium text-[var(--muted)] mb-3">
-              Instant Demo Access by Role (tests RBAC permissions):
+              Demo roles (mock data only — use API login above for live providers):
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               {DEMO_USERS.map((u) => (
@@ -270,9 +271,9 @@ export const LoginPage: React.FC = () => {
                   key={u.role}
                   type="button"
                   onClick={() => handleQuickRole(u.role)}
-                  className="p-3 rounded-[12px] bg-[var(--surface)] border border-[var(--border)] hover:border-[#F5A623]/60 text-left transition-all cursor-pointer group"
+                  className="p-3 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border)] text-left transition-all cursor-pointer group"
                 >
-                  <div className="text-xs font-semibold text-[var(--text)] group-hover:text-[#F5A623] transition-colors">
+                  <div className="text-xs font-semibold text-[var(--text)] group-hover:text-[var(--text)] transition-colors">
                     {u.roleLabel}
                   </div>
                   <div className="mt-0.5 text-[11px] text-[var(--muted)] truncate">{u.name}</div>

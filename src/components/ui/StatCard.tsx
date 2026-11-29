@@ -40,18 +40,15 @@ export const StatCard: React.FC<StatCardProps> = ({
     }
 
     let rafId = 0;
-    const duration = 1200;
+    const duration = 900;
     const startTime = performance.now();
 
     const animate = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      // Ease out expo
       const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
       setDisplayValue(value * eased);
-      if (progress < 1) {
-        rafId = requestAnimationFrame(animate);
-      }
+      if (progress < 1) rafId = requestAnimationFrame(animate);
     };
 
     rafId = requestAnimationFrame(animate);
@@ -70,19 +67,21 @@ export const StatCard: React.FC<StatCardProps> = ({
     <div
       onClick={onClick}
       className={cn(
-        'rounded-[16px] bg-[var(--surface)] border border-[var(--border)] p-5 card-gold-hover flex flex-col justify-between gap-4',
-        onClick && 'cursor-pointer',
-        highlightGold && 'border-[#F5A623]/35'
+        'rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 flex flex-col justify-between gap-4',
+        onClick && 'cursor-pointer card-quiet-hover',
+        highlightGold && 'border-[color-mix(in_srgb,var(--accent)_35%,var(--border))]'
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-medium text-[var(--muted)] leading-snug">{label}</span>
+        <span className="text-[11px] font-medium tracking-wide text-[var(--muted)] uppercase">
+          {label}
+        </span>
         <div
           className={cn(
-            'w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0',
+            'w-9 h-9 rounded-full flex items-center justify-center shrink-0',
             highlightGold
-              ? 'bg-gold-gradient text-[#16120B]'
-              : 'bg-[var(--elevated)] text-[#F5A623] border border-[var(--border)]'
+              ? 'bg-[var(--accent)] text-white'
+              : 'bg-[var(--elevated)] text-[var(--primary)] border border-[var(--border)]'
           )}
         >
           {icon}
@@ -91,7 +90,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-serif-display text-[28px] sm:text-[30px] font-semibold tracking-tight leading-none text-[var(--text)] tabular-nums truncate">
+          <div className="text-[28px] sm:text-[30px] font-semibold tracking-tight leading-none text-[var(--text)] tabular-nums truncate">
             {prefix}
             {formatted}
             {suffix}
@@ -99,17 +98,13 @@ export const StatCard: React.FC<StatCardProps> = ({
           <div className="mt-2.5 flex items-center gap-1.5">
             <span
               className={cn(
-                'inline-flex items-center gap-1 text-xs font-medium tabular-nums px-2 py-0.5 rounded-[6px]',
+                'inline-flex items-center gap-1 text-xs font-medium tabular-nums px-2 py-0.5 rounded-full',
                 isPositive
-                  ? 'bg-[#3DDC97]/12 text-[#1FA870] dark:text-[#3DDC97]'
-                  : 'bg-[#FF5C6C]/12 text-[#D63647] dark:text-[#FF5C6C]'
+                  ? 'bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]'
+                  : 'bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] text-[var(--status-danger)]'
               )}
             >
-              {isPositive ? (
-                <TrendingUp className="w-3 h-3 shrink-0" />
-              ) : (
-                <TrendingDown className="w-3 h-3 shrink-0" />
-              )}
+              {isPositive ? <TrendingUp className="w-3 h-3 shrink-0" /> : <TrendingDown className="w-3 h-3 shrink-0" />}
               {isPositive ? '+' : ''}
               {trendPercent.toFixed(1)}%
             </span>
@@ -123,11 +118,11 @@ export const StatCard: React.FC<StatCardProps> = ({
               <Line
                 type="monotone"
                 dataKey="v"
-                stroke={highlightGold ? '#F5A623' : isPositive ? '#3DDC97' : '#FF5C6C'}
+                stroke={highlightGold ? 'var(--accent)' : isPositive ? 'var(--primary)' : 'var(--status-danger)'}
                 strokeWidth={2}
                 dot={false}
-                isAnimationActive={true}
-                animationDuration={1000}
+                isAnimationActive
+                animationDuration={800}
               />
             </LineChart>
           </ResponsiveContainer>
