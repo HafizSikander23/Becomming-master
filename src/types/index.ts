@@ -1,4 +1,11 @@
-export type RoleId = 'super_admin' | 'ops_admin' | 'support_agent' | 'pharmacy_manager';
+export type RoleId =
+  | 'super_admin'
+  | 'ops_admin'
+  | 'support_agent'
+  | 'pharmacy_manager'
+  | 'affiliate';
+
+export type PortalId = 'admin' | 'doctor' | 'patient' | 'affiliate' | 'pharmacy';
 
 export type ModuleKey =
   | 'dashboard'
@@ -30,6 +37,8 @@ export interface UserAccount {
   title: string;
   avatarInitials: string;
   lastLogin: string;
+  roleCode?: string;
+  portal?: PortalId;
 }
 
 export type PatientStatus = 'Active' | 'Pending' | 'Inactive' | 'Flagged';
@@ -153,6 +162,13 @@ export interface Treatment {
   availableStates: string[];
   activePatientCount: number;
   monthlyRevenue: number;
+  /** Heroship RXFlow linkage (offerId used on order lines) */
+  heroshipOfferId?: string | null;
+  heroshipProductId?: string | null;
+  heroshipPharmacyId?: string | null;
+  heroshipPharmacyName?: string | null;
+  heroshipClinicPrice?: number | null;
+  heroshipSyncedAt?: string | null;
 }
 
 export type PharmacyStatus = 'Active' | 'Onboarding' | 'Paused' | 'Low Activity';
@@ -330,6 +346,20 @@ export interface PartnerCommission {
   }>;
 }
 
+/** Product assigned to an affiliate storefront */
+export interface PartnerProductAssignment {
+  productId: string;
+  enabled: boolean;
+  /** Affiliate selling price; null means use master basePrice */
+  customPrice: number | null;
+  productName?: string;
+  category?: string;
+  basePrice?: number;
+  clinicPrice?: number | null;
+  pharmacyName?: string | null;
+  shortDescription?: string;
+}
+
 export interface Partner {
   id: string;
   name: string;
@@ -350,7 +380,10 @@ export interface Partner {
   storefront?: PartnerStorefront | null;
   account?: PartnerAccount | null;
   commission?: PartnerCommission;
+  /** Enabled product ids (derived) */
   productIds?: string[];
+  /** Full assignments including custom sell prices */
+  products?: PartnerProductAssignment[];
   domains?: Array<{
     id?: string;
     host: string;

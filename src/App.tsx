@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { PortalLayout } from './layouts/PortalLayout';
+import { AffiliateLayout } from './layouts/AffiliateLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { SessionBootstrap } from './components/SessionBootstrap';
 import { ToastContainer } from './components/ui/ToastContainer';
@@ -21,10 +22,17 @@ import { TreatmentDetailPage } from './pages/TreatmentDetailPage';
 import { PharmaciesPage } from './pages/PharmaciesPage';
 import { PharmacyDetailPage } from './pages/PharmacyDetailPage';
 import { PartnersPage } from './pages/PartnersPage';
+import { PartnerCreatePage } from './pages/PartnerCreatePage';
 import { ProvidersPage } from './pages/ProvidersPage';
 import { MessengerPage } from './pages/MessengerPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AffiliateDashboardPage } from './pages/affiliate/AffiliateDashboardPage';
+import { AffiliateOrdersPage } from './pages/affiliate/AffiliateOrdersPage';
+import { AffiliateProductsPage } from './pages/affiliate/AffiliateProductsPage';
+import { AffiliateRevenuePage } from './pages/affiliate/AffiliateRevenuePage';
+import { AffiliateSettingsPage } from './pages/affiliate/AffiliateSettingsPage';
+import { AffiliateStorefrontPage } from './pages/affiliate/AffiliateStorefrontPage';
 
 export default function App() {
   return (
@@ -37,6 +45,23 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+            {/* Affiliate partner portal */}
+            <Route
+              path="/affiliate"
+              element={
+                <ProtectedRoute>
+                  <AffiliateLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<AffiliateDashboardPage />} />
+              <Route path="orders" element={<AffiliateOrdersPage />} />
+              <Route path="products" element={<AffiliateProductsPage />} />
+              <Route path="revenue" element={<AffiliateRevenuePage />} />
+              <Route path="settings" element={<AffiliateSettingsPage />} />
+              <Route path="storefront" element={<AffiliateStorefrontPage />} />
+            </Route>
 
             {/* Protected Nested Master Admin Portal */}
             <Route
@@ -147,6 +172,14 @@ export default function App() {
               element={
                 <ProtectedRoute requiredModule="partners">
                   <PartnersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/partners/new"
+              element={
+                <ProtectedRoute requiredModule="partners">
+                  <PartnerCreatePage />
                 </ProtectedRoute>
               }
             />

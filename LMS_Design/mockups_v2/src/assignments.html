@@ -1,0 +1,96 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Assignments</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.steps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; padding: 22px 26px; position: relative; }
+.step { display: flex; align-items: center; gap: 16px; position: relative; }
+.step .num { width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; position: absolute; left: -8px; top: -8px; border: 3px solid #fff; z-index: 1; }
+.step .ico-tile { width: 60px; height: 60px; border-radius: 17px; }
+.step b { font-size: 17px; display: block; }
+.step small { color: var(--muted); font-size: 14px; }
+.step .arr { margin-left: auto; margin-right: 28px; color: #c9cde0; }
+.steps-title { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; color: var(--faint); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; }
+
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.sum { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 18px; background: var(--cs); }
+.sum .ico-tile { width: 48px; height: 48px; border-radius: 14px; background: #fff; }
+.sum b { font-size: 26px; font-weight: 800; color: var(--c); display: block; line-height: 1.1; }
+.sum small { font-size: 14px; color: var(--text); font-weight: 600; }
+
+.tbl { padding: 22px 12px 8px; }
+.tbl .ico-tile { width: 46px; height: 46px; border-radius: 13px; background: var(--c); color: #fff; }
+.due { display: flex; align-items: center; gap: 10px; }
+.due i { color: var(--muted); }
+.due b { font-size: 15.5px; display: block; }
+.due small { font-size: 13px; color: var(--muted); }
+td:last-child { text-align: right; }
+.btn-sm { padding: 10px 16px; font-size: 14.5px; }
+</style></head>
+<body>
+<aside id="sidebar"></aside>
+<main>
+  <header id="topbar"></header>
+  <section class="content">
+    <div class="page-head">
+      <div>
+        <h1><span class="title-ico" style="--c:var(--orange);--cs:var(--orange-soft)"><i data-i="clipboard" data-s="28"></i></span> Assignments</h1>
+        <p>Track your homework and submit it before the due date</p>
+      </div>
+      <div class="tabs">
+        <span class="tab on"><i data-i="list" data-s="16"></i> All <span class="n">6</span></span>
+        <span class="tab"><i data-i="pencil" data-s="16"></i> To do <span class="n">3</span></span>
+        <span class="tab"><i data-i="send" data-s="16"></i> Submitted <span class="n">1</span></span>
+        <span class="tab"><i data-i="award" data-s="16"></i> Graded <span class="n">2</span></span>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="sum" style="--c:var(--red);--cs:var(--red-soft)"><span class="ico-tile"><i data-i="alert" data-s="24"></i></span><div><b>1</b><small>Due very soon</small></div></div>
+      <div class="sum" style="--c:var(--blue);--cs:var(--blue-soft)"><span class="ico-tile"><i data-i="pencil" data-s="24"></i></span><div><b>3</b><small>Still to do</small></div></div>
+      <div class="sum" style="--c:var(--violet);--cs:var(--violet-soft)"><span class="ico-tile"><i data-i="send" data-s="24"></i></span><div><b>1</b><small>Waiting for marks</small></div></div>
+      <div class="sum" style="--c:var(--green);--cs:var(--green-soft)"><span class="ico-tile"><i data-i="award" data-s="24"></i></span><div><b>86%</b><small>Average score</small></div></div>
+    </div>
+
+    <div class="card steps">
+      <div class="steps-title"><i data-i="bulb" data-s="16"></i> HOW TO SUBMIT — 3 EASY STEPS</div>
+      <div class="step" style="--c:var(--indigo);--cs:var(--indigo-soft)"><span class="num">1</span><span class="ico-tile"><i data-i="eye" data-s="26"></i></span><div><b>Open the assignment</b><small>Read what the teacher wants</small></div><span class="arr"><i data-i="chevron" data-s="28"></i></span></div>
+      <div class="step" style="--c:var(--orange);--cs:var(--orange-soft)"><span class="num">2</span><span class="ico-tile"><i data-i="upload" data-s="26"></i></span><div><b>Upload your file</b><small>PDF, DOCX or ZIP · up to 20 MB</small></div><span class="arr"><i data-i="chevron" data-s="28"></i></span></div>
+      <div class="step" style="--c:var(--green);--cs:var(--green-soft)"><span class="num">3</span><span class="ico-tile"><i data-i="send" data-s="26"></i></span><div><b>Press Submit</b><small>You'll get a confirmation</small></div></div>
+    </div>
+
+    <div class="card tbl">
+      <table>
+        <thead><tr><th>Assignment</th><th>Due date</th><th>Status</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="icons.js"></script><script src="layout.js"></script>
+<script>
+const S = {
+  soon:  ['red',    'alert',  'Due in 2 days'],
+  week:  ['orange', 'clock',  'Due in 5 days'],
+  todo:  ['blue',   'pencil', 'To do'],
+  sent:  ['violet', 'send',   'Submitted'],
+};
+const rows = [
+  ['HTML & CSS Portfolio Page', 'Web Development', 'code', 'indigo', 'Wed, Dec 2, 2026', '11:59 PM', 'soon', ['primary', 'upload', 'Submit']],
+  ['ER Diagram for Library DB', 'Database Systems', 'database', 'blue', 'Sat, Dec 5, 2026', '11:59 PM', 'week', ['primary', 'upload', 'Submit']],
+  ['Wireframe a Mobile App', 'UI/UX Design', 'palette', 'pink', 'Wed, Dec 9, 2026', '5:00 PM', 'todo', ['primary', 'play', 'Start']],
+  ['Linked List Implementation', 'Data Structures', 'network', 'green', 'Wed, Nov 25, 2026', 'Submitted on time', 'sent', ['ghost', 'eye', 'View']],
+  ['Requirements Document', 'Software Engineering', 'wrench', 'orange', 'Fri, Nov 20, 2026', 'Marked by teacher', ['green', 'award', 'Graded · 92%'], ['ghost', 'eye', 'View']],
+  ['OSI Model Quiz', 'Computer Networks', 'globe', 'violet', 'Wed, Nov 18, 2026', 'Marked by teacher', ['green', 'award', 'Graded · 80%'], ['ghost', 'eye', 'View']],
+];
+document.getElementById('rows').innerHTML = rows.map(([t, c, ic, col, d, sub, st, [bt, bi, bl]]) => {
+  const [sc, si, sl] = typeof st === 'string' ? S[st] : st;
+  return `<tr>
+    <td><div class="cell-main" style="--c:var(--${col})"><span class="ico-tile"><i data-i="${ic}" data-s="22"></i></span><div><b>${t}</b><small>${c}</small></div></div></td>
+    <td><div class="due"><i data-i="calendar" data-s="18"></i><div><b>${d}</b><small>${sub}</small></div></div></td>
+    <td><span class="chip" style="--c:var(--${sc});--cs:var(--${sc}-soft)"><i data-i="${si}" data-s="14" data-w="2.5"></i> ${sl}</span></td>
+    <td><button class="btn btn-${bt} btn-sm"><i data-i="${bi}" data-s="15"></i> ${bl}</button></td>
+  </tr>`;
+}).join('');
+renderLayout('assignments'); renderIcons();
+</script>
+</body></html>

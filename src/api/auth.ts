@@ -23,10 +23,16 @@ interface MeResponse {
   user: ApiAuthUser;
 }
 
-const ADMIN_ROLES: RoleId[] = ['super_admin', 'ops_admin', 'support_agent', 'pharmacy_manager'];
+const KNOWN_ROLES: RoleId[] = [
+  'super_admin',
+  'ops_admin',
+  'support_agent',
+  'pharmacy_manager',
+  'affiliate',
+];
 
 export function mapApiRole(roleCode: string): RoleId {
-  if (ADMIN_ROLES.includes(roleCode as RoleId)) return roleCode as RoleId;
+  if (KNOWN_ROLES.includes(roleCode as RoleId)) return roleCode as RoleId;
   return 'support_agent';
 }
 

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Building2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useDebounce } from '../hooks/useDebounce';
 import { US_STATES } from '../data/mockData';
-import type { Partner, PartnerStatus, PartnerTier } from '../types';
+import type { Partner, PartnerProductAssignment, PartnerStatus, PartnerTier } from '../types';
 import { PageTransition } from '../components/ui/PageTransition';
 import { Button } from '../components/ui/Button';
 import { Badge, getStatusBadgeVariant } from '../components/ui/Badge';
@@ -14,8 +15,15 @@ import { Dropdown } from '../components/ui/Dropdown';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Select } from '../components/ui/Select';
 import { Card } from '../components/ui/Card';
+import { Toggle } from '../components/ui/Toggle';
 import { formatCurrency, formatDate, formatRelativeTime } from '../utils/format';
 import { Field, Input, Textarea } from '../components/ui/Field';
+
+interface ProductAssignRow {
+  productId: string;
+  enabled: boolean;
+  customPrice: string; // empty = use base
+}
 
 interface PartnerForm {
   name: string;
@@ -38,6 +46,7 @@ interface PartnerForm {
   commissionRate: number;
   payoutMethod: 'ach' | 'paypal' | 'wire' | 'check';
   payoutEmail: string;
+  productAssignments: ProductAssignRow[];
 }
 
 const EMPTY: PartnerForm = {
@@ -61,15 +70,36 @@ const EMPTY: PartnerForm = {
   commissionRate: 10,
   payoutMethod: 'ach',
   payoutEmail: '',
+  productAssignments: [],
 };
 
+function assignmentsFromPartner(
+  products: PartnerProductAssignment[] | undefined,
+  productIds: string[] | undefined
+): ProductAssignRow[] {
+  if (products?.length) {
+    return products.map((p) => ({
+      productId: p.productId,
+      enabled: p.enabled !== false,
+      customPrice: p.customPrice != null ? String(p.customPrice) : '',
+    }));
+  }
+  return (productIds || []).map((productId) => ({
+    productId,
+    enabled: true,
+    customPrice: '',
+  }));
+}
+
 export const PartnersPage: React.FC = () => {
+  const navigate = useNavigate();
   const partners = useAppStore((s) => s.partners);
   const partnersLoading = useAppStore((s) => s.partnersLoading);
   const fetchPartners = useAppStore((s) => s.fetchPartners);
-  const addPartner = useAppStore((s) => s.addPartner);
   const updatePartner = useAppStore((s) => s.updatePartner);
   const deletePartner = useAppStore((s) => s.deletePartner);
+  const treatments = useAppStore((s) => s.treatments);
+  const fetchTreatments = useAppStore((s) => s.fetchTreatments);
   const can = useAppStore((s) => s.can);
   const authMode = useAppStore((s) => s.authMode);
 
@@ -82,10 +112,16 @@ export const PartnersPage: React.FC = () => {
   const [form, setForm] = useState<PartnerForm>(EMPTY);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
+  const [showAssignedOnly, setShowAssignedOnly] = useState(false);
 
   useEffect(() => {
     void fetchPartners();
   }, [fetchPartners, authMode]);
+
+  useEffect(() => {
+    if (drawerOpen) void fetchTreatments();
+  }, [drawerOpen, fetchTreatments, authMode]);
 
   const filtered = useMemo(() => {
     const q = debounced.trim().toLowerCase();
@@ -114,13 +150,13 @@ export const PartnersPage: React.FC = () => {
   }, [partners]);
 
   const openCreate = () => {
-    setEditingId(null);
-    setForm(EMPTY);
-    setDrawerOpen(true);
+    navigate('/partners/new');
   };
 
   const openEdit = (partner: Partner) => {
     setEditingId(partner.id);
+    setProductSearch('');
+    setShowAssignedOnly(Boolean(partner.products?.length || partner.productIds?.length));
     setForm({
       name: partner.name,
       code: partner.code,
@@ -144,13 +180,86 @@ export const PartnersPage: React.FC = () => {
       commissionRate: partner.commission?.defaultRate ?? 10,
       payoutMethod: partner.account?.payoutMethod ?? 'ach',
       payoutEmail: partner.account?.payoutEmail ?? partner.email,
+      productAssignments: assignmentsFromPartner(partner.products, partner.productIds),
     });
     setDrawerOpen(true);
+  };
+
+  const assignmentMap = useMemo(() => {
+    const map = new Map<string, ProductAssignRow>();
+    form.productAssignments.forEach((row) => map.set(row.productId, row));
+    return map;
+  }, [form.productAssignments]);
+
+  const catalogProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return treatments
+      .filter((t) => t.active)
+      .filter((t) => {
+        const assigned = assignmentMap.get(t.id);
+        if (showAssignedOnly && !assigned?.enabled) return false;
+        if (!q) return true;
+        return (
+          t.name.toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q) ||
+          (t.heroshipPharmacyName || '').toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 80);
+  }, [treatments, productSearch, showAssignedOnly, assignmentMap]);
+
+  const enabledProductCount = form.productAssignments.filter((p) => p.enabled).length;
+
+  const setProductEnabled = (productId: string, enabled: boolean) => {
+    setForm((f) => {
+      const existing = f.productAssignments.find((p) => p.productId === productId);
+      if (existing) {
+        return {
+          ...f,
+          productAssignments: f.productAssignments.map((p) =>
+            p.productId === productId ? { ...p, enabled } : p
+          ),
+        };
+      }
+      if (!enabled) return f;
+      return {
+        ...f,
+        productAssignments: [...f.productAssignments, { productId, enabled: true, customPrice: '' }],
+      };
+    });
+  };
+
+  const setProductCustomPrice = (productId: string, customPrice: string) => {
+    setForm((f) => {
+      const existing = f.productAssignments.find((p) => p.productId === productId);
+      if (existing) {
+        return {
+          ...f,
+          productAssignments: f.productAssignments.map((p) =>
+            p.productId === productId ? { ...p, customPrice, enabled: true } : p
+          ),
+        };
+      }
+      return {
+        ...f,
+        productAssignments: [
+          ...f.productAssignments,
+          { productId, enabled: true, customPrice },
+        ],
+      };
+    });
   };
 
   const buildPayload = () => {
     const subdomain =
       form.subdomain.trim() || form.code.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const products = form.productAssignments
+      .filter((p) => p.enabled)
+      .map((p) => ({
+        productId: p.productId,
+        enabled: true as const,
+        customPrice: p.customPrice.trim() === '' ? null : Number(p.customPrice),
+      }));
     return {
       name: form.name.trim(),
       code: form.code.trim().toUpperCase(),
@@ -187,19 +296,17 @@ export const PartnersPage: React.FC = () => {
       domains: form.customDomain.trim()
         ? [{ host: form.customDomain.trim().toLowerCase(), type: 'custom' as const }]
         : undefined,
+      products,
+      productIds: products.map((p) => p.productId),
     };
   };
 
   const save = async () => {
-    if (!form.name.trim() || !form.code.trim() || !form.email.trim()) return;
+    if (!editingId || !form.name.trim() || !form.code.trim() || !form.email.trim()) return;
     setSaving(true);
     try {
       const payload = buildPayload();
-      if (editingId) {
-        await updatePartner(editingId, payload);
-      } else {
-        await addPartner(payload);
-      }
+      await updatePartner(editingId, payload);
       setDrawerOpen(false);
     } catch {
       // toast in store
@@ -244,6 +351,22 @@ export const PartnersPage: React.FC = () => {
       key: 'tier',
       header: 'Tier',
       render: (r) => <Badge variant={getStatusBadgeVariant(r.tier)}>{r.tier}</Badge>,
+    },
+    {
+      key: 'products',
+      header: 'Products',
+      sortable: true,
+      sortValue: (r) => r.products?.filter((p) => p.enabled).length ?? r.productIds?.length ?? 0,
+      render: (r) => {
+        const count = r.products?.filter((p) => p.enabled).length ?? r.productIds?.length ?? 0;
+        const priced = r.products?.filter((p) => p.enabled && p.customPrice != null).length ?? 0;
+        return (
+          <div className="text-sm">
+            <div className="font-medium text-[var(--text)] tabular-nums">{count} assigned</div>
+            <div className="text-xs text-[var(--muted)]">{priced} custom prices</div>
+          </div>
+        );
+      },
     },
     {
       key: 'status',
@@ -396,16 +519,16 @@ export const PartnersPage: React.FC = () => {
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editingId ? 'Edit Affiliate' : 'Add Affiliate'}
-        subtitle="Storefront, branding, payout account & commission"
-        width="lg"
+        title="Edit Affiliate"
+        subtitle="Storefront, branding, product assignment & commission"
+        width="xl"
         footer={
           <>
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
               Cancel
             </Button>
             <Button variant="primary" onClick={() => void save()} loading={saving}>
-              {editingId ? 'Save Changes' : 'Create Affiliate'}
+              Save Changes
             </Button>
           </>
         }
@@ -610,6 +733,104 @@ export const PartnersPage: React.FC = () => {
                   }
                 />
               </Field>
+            </div>
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <div className="text-xs font-medium text-[var(--muted)]">
+                  Catalog for this affiliate
+                </div>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  Toggle products they may sell. Set sell price on top of your base (leave blank to
+                  use base). {enabledProductCount} enabled.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-[var(--muted)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showAssignedOnly}
+                  onChange={(e) => setShowAssignedOnly(e.target.checked)}
+                  className="rounded border-[var(--border)]"
+                />
+                Assigned only
+              </label>
+            </div>
+
+            <SearchInput
+              value={productSearch}
+              onChange={setProductSearch}
+              placeholder="Search products, category, pharmacy..."
+              className="w-full mb-3"
+            />
+
+            <div className="max-h-[360px] overflow-y-auto rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]">
+              {catalogProducts.length === 0 ? (
+                <div className="px-4 py-8 text-center text-sm text-[var(--muted)]">
+                  {treatments.length === 0
+                    ? 'Load treatments / sync Heroship catalog first.'
+                    : 'No products match this filter.'}
+                </div>
+              ) : (
+                catalogProducts.map((t) => {
+                  const row = assignmentMap.get(t.id);
+                  const enabled = Boolean(row?.enabled);
+                  const base =
+                    t.basePrice != null && t.basePrice > 0
+                      ? t.basePrice
+                      : t.heroshipClinicPrice != null
+                        ? t.heroshipClinicPrice
+                        : t.monthlyPrice;
+                  const sellRaw = row?.customPrice ?? '';
+                  const sellNum = sellRaw.trim() === '' ? null : Number(sellRaw);
+                  const belowBase = sellNum != null && !Number.isNaN(sellNum) && sellNum < base;
+
+                  return (
+                    <div
+                      key={t.id}
+                      className={`px-3 py-3 sm:px-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 ${
+                        enabled ? 'bg-[var(--elevated)]/35' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-[var(--text)] line-clamp-2">
+                          {t.name}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                          {t.category}
+                          {t.heroshipPharmacyName ? ` · ${t.heroshipPharmacyName}` : ''}
+                          {' · '}
+                          Base {formatCurrency(base)}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="w-[110px]">
+                          <Input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            disabled={!enabled}
+                            placeholder={String(base)}
+                            value={sellRaw}
+                            onChange={(e) => setProductCustomPrice(t.id, e.target.value)}
+                            className={belowBase ? 'border-[var(--status-danger)]' : undefined}
+                          />
+                          <div className="mt-0.5 text-[10px] text-[var(--muted)]">
+                            {belowBase ? 'Below base' : 'Sell price'}
+                          </div>
+                        </div>
+                        <Toggle
+                          size="sm"
+                          checked={enabled}
+                          onChange={(on) => setProductEnabled(t.id, on)}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 

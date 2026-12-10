@@ -9,6 +9,7 @@ import {
   List,
   MapPin,
   Plus,
+  RefreshCw,
   Upload,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
@@ -51,21 +52,46 @@ export const TreatmentsPage: React.FC = () => {
 
   const treatments = useAppStore((s) => s.treatments);
   const treatmentsLoading = useAppStore((s) => s.treatmentsLoading);
+  const heroshipSyncing = useAppStore((s) => s.heroshipSyncing);
   const fetchTreatments = useAppStore((s) => s.fetchTreatments);
+  const syncHeroshipCatalog = useAppStore((s) => s.syncHeroshipCatalog);
   const toggleTreatmentActive = useAppStore((s) => s.toggleTreatmentActive);
   const importTreatments = useAppStore((s) => s.importTreatments);
   const can = useAppStore((s) => s.can);
   const authMode = useAppStore((s) => s.authMode);
   const loading = treatmentsLoading;
+  const heroshipLinkedCount = useMemo(
+    () => treatments.filter((t) => Boolean(t.heroshipOfferId)).length,
+    [treatments]
+  );
 
   useEffect(() => {
     void fetchTreatments();
   }, [fetchTreatments, authMode]);
 
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 200);
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const pharmacies = useAppStore((s) => s.pharmacies);
+  const fetchPharmacies = useAppStore((s) => s.fetchPharmacies);
+
+  useEffect(() => {
+    void fetchPharmacies();
+  }, [fetchPharmacies, authMode]);
+
+  const pharmacyNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    pharmacies.forEach((p) => map.set(p.id, p.name));
+    return map;
+  }, [pharmacies]);
+
+  const getAvailablePharmacies = (t: Treatment): string[] => {
+    if (t.heroshipPharmacyName) return [t.heroshipPharmacyName];
+    return t.assignedPharmacyIds
+      .map((id) => pharmacyNameById.get(id))
+      .filter((name): name is string => Boolean(name));
+  };
 
   // CSV Import Modal State
   const [importOpen, setImportOpen] = useState(false);
@@ -138,11 +164,25 @@ export const TreatmentsPage: React.FC = () => {
             Treatments & Medications
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Formulations, dosage tiers, margin pricing, and 50-state eligibility.
+            Formulations, dosage tiers, margin pricing, and Heroship pharmacy offers.
+            {authMode === 'api' && heroshipLinkedCount > 0
+              ? ` ${heroshipLinkedCount} linked to Heroship.`
+              : ''}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {can('treatments', 'create') && authMode === 'api' && (
+            <Button
+              variant="secondary"
+              size="md"
+              loading={heroshipSyncing}
+              leftIcon={<RefreshCw className={`w-4 h-4 text-[#F5A623] ${heroshipSyncing ? 'animate-spin' : ''}`} />}
+              onClick={() => void syncHeroshipCatalog()}
+            >
+              Sync Heroship
+            </Button>
+          )}
           {can('treatments', 'create') && (
             <>
               <Button
@@ -235,7 +275,14 @@ export const TreatmentsPage: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-xs font-medium text-[#F5A623]">{t.category}</div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="text-xs font-medium text-[#F5A623]">{t.category}</div>
+                        {t.heroshipOfferId && (
+                          <Badge variant="neutral" className="text-[10px]">
+                            Heroship
+                          </Badge>
+                        )}
+                      </div>
                       <h3 className="text-lg font-semibold text-[var(--text)] mt-0.5 leading-snug">
                         {t.name}
                       </h3>
@@ -250,17 +297,23 @@ export const TreatmentsPage: React.FC = () => {
                     </div>
                   </div>
                   <p className="text-xs text-[var(--muted)] leading-relaxed line-clamp-2">
-                    {t.description}
+                    {t.shortDescription || t.description}
                   </p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--border)]">
                     <div>
-                      <div className="text-[11px] text-[var(--muted)]">Starting At</div>
+                      <div className="text-[11px] text-[var(--muted)]">
+                        {t.heroshipOfferId ? 'Clinic cost' : 'Starting At'}
+                      </div>
                       <div className="text-xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
-                        {formatCurrency(t.monthlyPrice)}
-                        <span className="text-xs font-sans font-normal text-[var(--muted)]">/mo</span>
+                        {formatCurrency(
+                          t.heroshipClinicPrice != null ? t.heroshipClinicPrice : t.monthlyPrice
+                        )}
+                        {!t.heroshipOfferId && (
+                          <span className="text-xs font-sans font-normal text-[var(--muted)]">/mo</span>
+                        )}
                       </div>
                     </div>
                     <div>
@@ -278,11 +331,15 @@ export const TreatmentsPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-3 border-t border-[var(--border)]">
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Building2 className="w-3.5 h-3.5 text-[#F5A623]" />
-                      {t.assignedPharmacyIds.length} Pharmacies
+                    <span className="inline-flex items-center gap-1.5 tabular-nums min-w-0">
+                      <Building2 className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
+                      <span className="truncate">
+                        {t.heroshipPharmacyName
+                          ? t.heroshipPharmacyName
+                          : `${t.assignedPharmacyIds.length} Pharmacies`}
+                      </span>
                     </span>
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 tabular-nums shrink-0">
                       <MapPin className="w-3.5 h-3.5 text-[#F5A623]" />
                       {t.availableStates.length} States
                     </span>
@@ -297,45 +354,79 @@ export const TreatmentsPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--elevated)]/45 text-xs text-[var(--muted)]">
-                  <th className="px-5 py-3.5">Treatment</th>
+                <tr className="border-b border-[var(--border)] bg-[var(--elevated)]/45 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
+                  <th className="px-5 py-3.5">Product</th>
                   <th className="px-4 py-3.5">Category</th>
-                  <th className="px-4 py-3.5 text-right">Monthly / Qtr</th>
-                  <th className="px-4 py-3.5 text-right">Margin</th>
-                  <th className="px-4 py-3.5">Coverage</th>
+                  <th className="px-4 py-3.5">Available pharmacies</th>
+                  <th className="px-4 py-3.5 text-right">Clinic price</th>
+                  <th className="px-4 py-3.5">Availability</th>
                   <th className="px-5 py-3.5 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {filtered.map((t) => {
-                  const margin = getMargin(t);
+                  const availablePharmacies = getAvailablePharmacies(t);
+                  const clinicPrice =
+                    t.heroshipClinicPrice != null ? t.heroshipClinicPrice : t.basePrice ?? t.monthlyPrice;
+                  const packageLine =
+                    t.shortDescription ||
+                    t.medications[0]?.dosage ||
+                    (t.heroshipOfferId ? 'Heroship offer' : `${t.medications.length} med(s)`);
+                  const availabilityLabel =
+                    availablePharmacies.length <= 1 ? 'Single pharmacy' : 'Multi pharmacy';
+
                   return (
                     <tr
                       key={t.id}
                       onClick={() => navigate(`/treatments/${t.id}`)}
                       className="hover:bg-[var(--elevated)]/65 cursor-pointer transition-colors"
                     >
-                      <td className="px-5 py-3.5">
-                        <div className="font-medium text-[var(--text)]">{t.name}</div>
-                        <div className="text-xs text-[var(--muted)]">
-                          {t.medications.length} med(s) · {t.variants.length} dosage tiers
+                      <td className="px-5 py-4 align-top">
+                        <div className="font-medium text-[var(--text)] leading-snug max-w-xl">
+                          {t.name}
+                        </div>
+                        <div className="mt-1 text-xs text-[var(--muted)] line-clamp-1">{packageLine}</div>
+                      </td>
+                      <td className="px-4 py-4 align-top">
+                        <Badge
+                          variant={t.category === 'Hormone Therapy' ? 'info' : 'neutral'}
+                          className="uppercase text-[10px] tracking-wide"
+                        >
+                          {t.category === 'Hormone Therapy'
+                            ? 'Hormone'
+                            : t.category === 'Longevity'
+                              ? 'Wellness'
+                              : t.category}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-4 align-top">
+                        {availablePharmacies.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {availablePharmacies.map((name) => (
+                              <span
+                                key={name}
+                                className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--elevated)] px-2 py-0.5 text-xs text-[var(--text)]"
+                              >
+                                {name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[var(--muted)]">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 align-top text-right tabular-nums">
+                        <div className="font-semibold text-[var(--text)]">
+                          {formatCurrency(clinicPrice)}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-xs">{t.category}</td>
-                      <td className="px-4 py-3.5 text-right tabular-nums">
-                        <div className="font-semibold">{formatCurrency(t.monthlyPrice)}/mo</div>
-                        <div className="text-xs text-[var(--muted)]">
-                          {formatCurrency(t.quarterlyPrice)}/qtr
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-[#3DDC97] tabular-nums">
-                        {margin.marginPercent.toFixed(1)}%
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-[var(--muted)] tabular-nums">
-                        {t.assignedPharmacyIds.length} pharmacies · {t.availableStates.length} states
+                      <td className="px-4 py-4 align-top">
+                        <Badge variant="neutral" className="uppercase text-[10px] tracking-wide">
+                          {availabilityLabel}
+                        </Badge>
                       </td>
                       <td
-                        className="px-5 py-3.5 text-right"
+                        className="px-5 py-4 align-top text-right"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Toggle

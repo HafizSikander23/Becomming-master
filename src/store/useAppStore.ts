@@ -23,6 +23,7 @@ import { mapApiUserToAccount } from '../api/mappers';
 import * as affiliatesApi from '../api/affiliates';
 import * as pharmaciesApi from '../api/pharmacies';
 import * as productsApi from '../api/products';
+import * as heroshipApi from '../api/heroship';
 import * as providersApi from '../api/providers';
 import type {
   AlertStatus,
@@ -123,7 +124,9 @@ interface AppState {
 
   // Treatment / Products CRUD
   treatmentsLoading: boolean;
+  heroshipSyncing: boolean;
   fetchTreatments: () => Promise<void>;
+  syncHeroshipCatalog: () => Promise<{ created: number; updated: number; fetched: number } | null>;
   addTreatment: (
     treatment: Omit<Treatment, 'id' | 'activePatientCount' | 'monthlyRevenue'>
   ) => Promise<Treatment>;
@@ -400,6 +403,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   leads: INITIAL_LEADS,
   treatments: INITIAL_TREATMENTS,
   treatmentsLoading: false,
+  heroshipSyncing: false,
   pharmacies: INITIAL_PHARMACIES,
   pharmaciesLoading: false,
   routingRules: INITIAL_ROUTING_RULES,
@@ -741,7 +745,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ treatmentsLoading: true });
     try {
-      const res = await productsApi.listProducts({ limit: 100 });
+      const res = await productsApi.listProducts({ limit: 500 });
       set({ treatments: res.data, treatmentsLoading: false });
     } catch (err) {
       set({ treatmentsLoading: false });
@@ -750,6 +754,38 @@ export const useAppStore = create<AppState>((set, get) => ({
         description: err instanceof ApiClientError ? err.message : 'API error',
         variant: 'error',
       });
+    }
+  },
+
+  syncHeroshipCatalog: async () => {
+    if (get().authMode !== 'api' || !getAuthToken()) {
+      get().addToast({
+        title: 'API mode required',
+        description: 'Log in against the live API to sync Heroship products.',
+        variant: 'error',
+      });
+      return null;
+    }
+    set({ heroshipSyncing: true });
+    try {
+      const res = await heroshipApi.syncHeroshipCatalog();
+      await get().fetchTreatments();
+      set({ heroshipSyncing: false });
+      get().logAudit('Synced Heroship Catalog', 'Treatments', `${res.data.created} created, ${res.data.updated} updated`);
+      get().addToast({
+        title: 'Heroship catalog synced',
+        description: `${res.data.fetched} offers · ${res.data.created} new · ${res.data.updated} updated`,
+        variant: 'success',
+      });
+      return res.data;
+    } catch (err) {
+      set({ heroshipSyncing: false });
+      get().addToast({
+        title: 'Heroship sync failed',
+        description: err instanceof ApiClientError ? err.message : 'API error',
+        variant: 'error',
+      });
+      return null;
     }
   },
 
@@ -1350,6 +1386,11 @@ export const useAppStore = create<AppState>((set, get) => ({
             rules: [],
           },
           productIds: partner.productIds,
+          products: partner.products?.map((p) => ({
+            productId: p.productId,
+            enabled: p.enabled !== false,
+            customPrice: p.customPrice ?? null,
+          })),
         });
         set((state) => ({ partners: [res.data, ...state.partners] }));
         get().logAudit('Created Partner', 'Partners', res.data.name);

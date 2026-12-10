@@ -172,6 +172,20 @@ export const DEFAULT_PERMISSIONS: RolePermissionMatrix = {
     payments: { view: false, create: false, edit: false, delete: false },
     settings: { view: false, create: false, edit: false, delete: false },
   },
+  affiliate: {
+    dashboard: { view: false, create: false, edit: false, delete: false },
+    command_center: { view: false, create: false, edit: false, delete: false },
+    patients: { view: false, create: false, edit: false, delete: false },
+    leads: { view: false, create: false, edit: false, delete: false },
+    orders: { view: false, create: false, edit: false, delete: false },
+    treatments: { view: false, create: false, edit: false, delete: false },
+    pharmacies: { view: false, create: false, edit: false, delete: false },
+    partners: { view: false, create: false, edit: false, delete: false },
+    providers: { view: false, create: false, edit: false, delete: false },
+    messenger: { view: false, create: false, edit: false, delete: false },
+    payments: { view: false, create: false, edit: false, delete: false },
+    settings: { view: false, create: false, edit: false, delete: false },
+  },
 };
 
 export const INITIAL_PHARMACIES: Pharmacy[] = [

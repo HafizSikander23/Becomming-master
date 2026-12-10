@@ -81,6 +81,12 @@ export const PortalLayout: React.FC = () => {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (currentUser?.portal === 'affiliate' || currentUser?.role === 'affiliate') {
+      navigate('/affiliate', { replace: true });
+    }
+  }, [currentUser, navigate]);
+
+  useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);

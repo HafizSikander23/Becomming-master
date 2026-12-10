@@ -80,6 +80,12 @@ export const TreatmentDetailPage: React.FC = () => {
           markupValue: existing.markupValue,
           assignedPharmacyIds: existing.assignedPharmacyIds,
           availableStates: existing.availableStates,
+          heroshipOfferId: existing.heroshipOfferId ?? null,
+          heroshipProductId: existing.heroshipProductId ?? null,
+          heroshipPharmacyId: existing.heroshipPharmacyId ?? null,
+          heroshipPharmacyName: existing.heroshipPharmacyName ?? null,
+          heroshipClinicPrice: existing.heroshipClinicPrice ?? null,
+          heroshipSyncedAt: existing.heroshipSyncedAt ?? null,
         }
       : {
           name: '',
@@ -467,6 +473,42 @@ export const TreatmentDetailPage: React.FC = () => {
                 className="w-full p-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
               />
             </div>
+
+            {draft.heroshipOfferId && (
+              <div className="sm:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--elevated)]/50 p-4">
+                <div className="text-xs font-semibold tracking-wide text-[#F5A623] uppercase">
+                  Heroship linkage
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+                  <div>
+                    <div className="text-[11px] text-[var(--muted)]">Offer ID</div>
+                    <div className="font-mono text-xs break-all text-[var(--text)]">
+                      {draft.heroshipOfferId}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[var(--muted)]">Pharmacy</div>
+                    <div className="text-[var(--text)]">
+                      {draft.heroshipPharmacyName || '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[var(--muted)]">Clinic price</div>
+                    <div className="tabular-nums text-[var(--text)]">
+                      {draft.heroshipClinicPrice != null
+                        ? formatCurrency(draft.heroshipClinicPrice)
+                        : '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[var(--muted)]">Product ID</div>
+                    <div className="font-mono text-xs break-all text-[var(--text)]">
+                      {draft.heroshipProductId || '—'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </Card>
       )}

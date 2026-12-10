@@ -38,7 +38,8 @@ export const LoginPage: React.FC = () => {
       if (!res.ok) {
         setError(res.error || 'Authentication failed.');
       } else {
-        navigate('/dashboard', { replace: true });
+        const portal = useAppStore.getState().currentUser?.portal;
+        navigate(portal === 'affiliate' ? '/affiliate' : '/dashboard', { replace: true });
       }
     } finally {
       setLoading(false);

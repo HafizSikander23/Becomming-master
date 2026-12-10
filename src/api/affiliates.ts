@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { Partner } from '../types';
+import type { Partner, PartnerProductAssignment } from '../types';
 
 export interface AffiliateStorefront {
   brandName: string;
@@ -51,6 +51,7 @@ export interface Affiliate extends Partner {
   account?: AffiliateAccount | null;
   commission?: AffiliateCommission;
   productIds?: string[];
+  products?: PartnerProductAssignment[];
 }
 
 interface ListResponse {
@@ -81,6 +82,11 @@ export type AffiliateWritePayload = {
   commission?: AffiliateCommission;
   domains?: Array<{ host: string; type?: 'subdomain' | 'custom'; isPrimary?: boolean }>;
   productIds?: string[];
+  products?: Array<{
+    productId: string;
+    enabled: boolean;
+    customPrice?: number | null;
+  }>;
 };
 
 export async function listAffiliates(params: Record<string, string | number | undefined> = {}) {
