@@ -221,6 +221,7 @@ export interface OrderStatusHistoryItem {
 
 export interface Order {
   id: string;
+  orderNumber?: string;
   patientId: string;
   patientName: string;
   patientState: string;

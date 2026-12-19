@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity,
+  // Activity,
   Building2,
   CreditCard,
   FlaskConical,
@@ -19,18 +19,20 @@ import {
 import { useAppStore } from '../../store/useAppStore';
 import { Badge, getStatusBadgeVariant } from './Badge';
 import { formatCurrency } from '../../utils/format';
+import { fetchAdminOrders } from '../../api/orders';
+import type { Order } from '../../types';
 
 export const CommandPalette: React.FC = () => {
   const open = useAppStore((s) => s.commandPaletteOpen);
   const setOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const patients = useAppStore((s) => s.patients);
-  const orders = useAppStore((s) => s.orders);
   const leads = useAppStore((s) => s.leads);
   const treatments = useAppStore((s) => s.treatments);
   const pharmacies = useAppStore((s) => s.pharmacies);
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
+  const [orders, setOrders] = useState<Order[]>([]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -47,6 +49,22 @@ export const CommandPalette: React.FC = () => {
 
   useEffect(() => {
     if (!open) setQuery('');
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchAdminOrders();
+        if (!cancelled) setOrders(res.data);
+      } catch {
+        if (!cancelled) setOrders([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   const q = query.trim().toLowerCase();
@@ -74,6 +92,7 @@ export const CommandPalette: React.FC = () => {
         .filter(
           (o) =>
             o.id.toLowerCase().includes(q) ||
+            (o.orderNumber || '').toLowerCase().includes(q) ||
             o.patientName.toLowerCase().includes(q) ||
             o.treatmentName.toLowerCase().includes(q)
         )
@@ -166,7 +185,8 @@ export const CommandPalette: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {[
                       { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
-                      { label: 'Command Center', path: '/command-center', icon: <Activity className="w-3.5 h-3.5" /> },
+                      // Command Center is hidden until live ops alerts are wired.
+                      // { label: 'Command Center', path: '/command-center', icon: <Activity className="w-3.5 h-3.5" /> },
                       { label: 'Patients', path: '/patients', icon: <Users className="w-3.5 h-3.5" /> },
                       { label: 'Leads Pipeline', path: '/leads', icon: <UserPlus className="w-3.5 h-3.5" /> },
                       { label: 'Orders', path: '/orders', icon: <ShoppingBag className="w-3.5 h-3.5" /> },
@@ -244,7 +264,7 @@ export const CommandPalette: React.FC = () => {
                           <ShoppingBag className="w-4 h-4 text-[#F5A623] shrink-0" />
                           <div className="min-w-0">
                             <div className="text-sm font-medium text-[var(--text)] truncate tabular-nums">
-                              {o.id} · {o.patientName}
+                              {o.orderNumber || o.id} · {o.patientName}
                             </div>
                             <div className="text-xs text-[var(--muted)] truncate">
                               {o.treatmentName} · {formatCurrency(o.amount)}

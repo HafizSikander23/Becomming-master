@@ -283,7 +283,7 @@ export const AffiliateProductsPage: React.FC = () => {
                     </div>
                     {margin != null && !invalid && (
                       <div className="text-right text-[11px] text-[var(--muted)]">
-                        Margin
+                        Commission
                         <div className="font-medium text-[var(--status-success)] tabular-nums">
                           {formatCurrency(margin)}
                         </div>

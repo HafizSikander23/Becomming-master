@@ -50,6 +50,17 @@ export async function meRequest() {
   return apiRequest<MeResponse>('/api/v1/auth/me');
 }
 
+export async function changePasswordRequest(payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}) {
+  return apiRequest<{ success: boolean; data: { changed: boolean } }>('/api/v1/auth/change-password', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
 export function logoutRequest() {
   setAuthToken(null);
 }

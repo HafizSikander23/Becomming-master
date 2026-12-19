@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity,
+  // Activity,
   Bell,
   Building2,
   CheckCheck,
@@ -36,6 +36,7 @@ import { CommandPalette } from '../components/ui/CommandPalette';
 import { DEMO_USERS } from '../data/mockData';
 import type { ModuleKey } from '../types';
 import { cn, formatRelativeTime } from '../utils/format';
+import { fetchAdminOrders } from '../api/orders';
 
 interface NavConfig {
   label: string;
@@ -61,7 +62,6 @@ export const PortalLayout: React.FC = () => {
   const logout = useAppStore((s) => s.logout);
   const settings = useAppStore((s) => s.settings);
 
-  const orders = useAppStore((s) => s.orders);
   const leads = useAppStore((s) => s.leads);
   const alerts = useAppStore((s) => s.alerts);
   const messageThreads = useAppStore((s) => s.messageThreads);
@@ -72,6 +72,7 @@ export const PortalLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [pendingOrderCount, setPendingOrderCount] = useState(0);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -87,6 +88,27 @@ export const PortalLayout: React.FC = () => {
   }, [currentUser, navigate]);
 
   useEffect(() => {
+    if (currentUser?.portal === 'affiliate' || currentUser?.role === 'affiliate') return;
+    if (!can('orders', 'view')) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchAdminOrders();
+        if (!cancelled) {
+          setPendingOrderCount(
+            res.data.filter((o) => o.status === 'Pending' || o.status === 'Under Review').length
+          );
+        }
+      } catch {
+        if (!cancelled) setPendingOrderCount(0);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser, can, location.pathname]);
+
+  useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
@@ -99,9 +121,6 @@ export const PortalLayout: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const pendingOrderCount = orders.filter(
-    (o) => o.status === 'Pending' || o.status === 'Under Review'
-  ).length;
   const newLeadCount = leads.filter((l) => l.stage === 'New').length;
   const openAlertCount = alerts.filter((a) => a.status === 'open').length;
   const unreadMessageCount = messageThreads.reduce((sum, t) => sum + t.unread, 0);
@@ -110,13 +129,14 @@ export const PortalLayout: React.FC = () => {
   const navItems: NavConfig[] = useMemo(() => {
     const all: NavConfig[] = [
       { label: 'Dashboard', path: '/dashboard', module: 'dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" /> },
-      {
-        label: 'Command Center',
-        path: '/command-center',
-        module: 'command_center',
-        icon: <Activity className="w-[18px] h-[18px]" />,
-        badgeCount: openAlertCount,
-      },
+      // Command Center is hidden until live ops alerts are wired.
+      // {
+      //   label: 'Command Center',
+      //   path: '/command-center',
+      //   module: 'command_center',
+      //   icon: <Activity className="w-[18px] h-[18px]" />,
+      //   badgeCount: openAlertCount,
+      // },
       { label: 'Patients', path: '/patients', module: 'patients', icon: <Users className="w-[18px] h-[18px]" /> },
       {
         label: 'Leads',
@@ -547,6 +567,8 @@ export const PortalLayout: React.FC = () => {
                         </button>
                       ))}
                     </div>
+                    {/* Command Center is hidden until live ops alerts are wired. */}
+                    {/*
                     <div className="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--elevated)]/40 text-center">
                       <button
                         type="button"
@@ -559,6 +581,7 @@ export const PortalLayout: React.FC = () => {
                         Open Command Center
                       </button>
                     </div>
+                    */}
                   </motion.div>
                 )}
               </AnimatePresence>

@@ -10,6 +10,7 @@ import {
   Save,
   Shield,
   Upload,
+  Wallet,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import type { ModuleKey, PermissionAction, RoleId } from '../types';
@@ -23,6 +24,9 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { BrandLogo } from '../components/BrandLogo';
 import { formatDateTime } from '../utils/format';
 import { Select } from '../components/ui/Select';
+import { changePasswordRequest } from '../api/auth';
+import { ApiClientError } from '../api/client';
+import { fetchAffiliateFees, updateAffiliateFees } from '../api/settings';
 
 const ROLES: { id: RoleId; label: string }[] = [
   { id: 'super_admin', label: 'Super Admin' },
@@ -66,10 +70,43 @@ export const SettingsPage: React.FC = () => {
   // Local editable settings state to power the Unsaved Changes Save Bar
   const [draft, setDraft] = useState(settings);
   const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [feeForm, setFeeForm] = useState({ setupFee: '1000', monthlyFee: '500' });
+  const [feeSaving, setFeeSaving] = useState(false);
+  const [feeLoading, setFeeLoading] = useState(true);
 
   useEffect(() => {
     setDraft(settings);
   }, [settings]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setFeeLoading(true);
+      try {
+        const res = await fetchAffiliateFees();
+        if (!cancelled) {
+          setFeeForm({
+            setupFee: String(res.data.setupFee),
+            monthlyFee: String(res.data.monthlyFee),
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          addToast({
+            title: 'Could not load affiliate fees',
+            description: err instanceof ApiClientError ? err.message : 'Try again',
+            variant: 'error',
+          });
+        }
+      } finally {
+        if (!cancelled) setFeeLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [addToast]);
 
   const hasUnsavedChanges = useMemo(
     () =>
@@ -114,8 +151,50 @@ export const SettingsPage: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handleFeeSave = async () => {
+    const setupFee = Number(feeForm.setupFee);
+    const monthlyFee = Number(feeForm.monthlyFee);
+    if (!Number.isFinite(setupFee) || setupFee < 0 || !Number.isFinite(monthlyFee) || monthlyFee < 0) {
+      addToast({
+        title: 'Invalid fees',
+        description: 'Setup and monthly fees must be zero or greater.',
+        variant: 'error',
+      });
+      return;
+    }
+    setFeeSaving(true);
+    try {
+      const res = await updateAffiliateFees({ setupFee, monthlyFee });
+      setFeeForm({
+        setupFee: String(res.data.setupFee),
+        monthlyFee: String(res.data.monthlyFee),
+      });
+      addToast({
+        title: 'Affiliate fees saved',
+        description: 'New account creation and monthly amounts are now active.',
+        variant: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Could not save affiliate fees',
+        description: err instanceof ApiClientError ? err.message : 'Try again',
+        variant: 'error',
+      });
+    } finally {
+      setFeeSaving(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!passwordForm.current) {
+      addToast({
+        title: 'Current password required',
+        description: 'Enter your current password to continue.',
+        variant: 'error',
+      });
+      return;
+    }
     if (passwordForm.next.length < 8 || passwordForm.next !== passwordForm.confirm) {
       addToast({
         title: 'Password Validation Failed',
@@ -124,12 +203,28 @@ export const SettingsPage: React.FC = () => {
       });
       return;
     }
-    setPasswordForm({ current: '', next: '', confirm: '' });
-    addToast({
-      title: 'Password Changed',
-      description: 'Your administrative credentials have been rotated.',
-      variant: 'success',
-    });
+    setPasswordSaving(true);
+    try {
+      await changePasswordRequest({
+        currentPassword: passwordForm.current,
+        newPassword: passwordForm.next,
+        confirmPassword: passwordForm.confirm,
+      });
+      setPasswordForm({ current: '', next: '', confirm: '' });
+      addToast({
+        title: 'Password Changed',
+        description: 'Your administrative credentials have been updated.',
+        variant: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Could not change password',
+        description: err instanceof ApiClientError ? err.message : 'Try again',
+        variant: 'error',
+      });
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const filteredAudit = useMemo(() => {
@@ -163,6 +258,7 @@ export const SettingsPage: React.FC = () => {
         onChange={setActiveTab}
         tabs={[
           { id: 'general', label: 'General', icon: <Globe className="w-4 h-4" /> },
+          { id: 'affiliates', label: 'Affiliates', icon: <Wallet className="w-4 h-4" /> },
           { id: 'roles', label: 'Roles & Permissions', icon: <Shield className="w-4 h-4" /> },
           { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" /> },
           { id: 'security', label: 'Security', icon: <Lock className="w-4 h-4" /> },
@@ -277,6 +373,53 @@ export const SettingsPage: React.FC = () => {
               </Select>
             </div>
           </div>
+        </Card>
+      )}
+
+      {activeTab === 'affiliates' && (
+        <Card className="max-w-2xl space-y-5">
+          <div>
+            <h2 className="text-xl font-semibold text-[var(--text)]">Affiliate account fees</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Setup covers account creation and the first month. After that, affiliates pay the monthly fee.
+              Change these amounts as the program grows.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                Account creation / first month
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                disabled={!canEdit || feeLoading}
+                value={feeForm.setupFee}
+                onChange={(e) => setFeeForm((f) => ({ ...f, setupFee: e.target.value }))}
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+                Monthly fee after first month
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                disabled={!canEdit || feeLoading}
+                value={feeForm.monthlyFee}
+                onChange={(e) => setFeeForm((f) => ({ ...f, monthlyFee: e.target.value }))}
+                className="w-full h-11 px-3.5 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
+              />
+            </div>
+          </div>
+          {canEdit && (
+            <Button variant="primary" loading={feeSaving} onClick={() => void handleFeeSave()}>
+              Save affiliate fees
+            </Button>
+          )}
         </Card>
       )}
 
@@ -522,7 +665,7 @@ export const SettingsPage: React.FC = () => {
                   className="w-full h-10 px-3 rounded-lg bg-[var(--elevated)] border border-[var(--border)] text-sm text-[var(--text)]"
                 />
               </div>
-              <Button type="submit" variant="primary" size="md">
+              <Button type="submit" variant="primary" size="md" loading={passwordSaving}>
                 Update Password
               </Button>
             </form>

@@ -304,17 +304,15 @@ export const TreatmentsPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--border)]">
                     <div>
-                      <div className="text-[11px] text-[var(--muted)]">
-                        {t.heroshipOfferId ? 'Clinic cost' : 'Starting At'}
-                      </div>
+                      <div className="text-[11px] text-[var(--muted)]">Base price</div>
                       <div className="text-xl font-semibold text-[var(--text)] tabular-nums mt-0.5">
-                        {formatCurrency(
-                          t.heroshipClinicPrice != null ? t.heroshipClinicPrice : t.monthlyPrice
-                        )}
-                        {!t.heroshipOfferId && (
-                          <span className="text-xs font-sans font-normal text-[var(--muted)]">/mo</span>
-                        )}
+                        {formatCurrency(t.basePrice ?? t.monthlyPrice)}
                       </div>
+                      {t.heroshipClinicPrice != null && (
+                        <div className="text-[11px] text-[var(--muted)] mt-0.5">
+                          Clinic {formatCurrency(t.heroshipClinicPrice)}
+                        </div>
+                      )}
                     </div>
                     <div>
                       <div className="text-[11px] text-[var(--muted)]">Gross Margin</div>
@@ -358,7 +356,7 @@ export const TreatmentsPage: React.FC = () => {
                   <th className="px-5 py-3.5">Product</th>
                   <th className="px-4 py-3.5">Category</th>
                   <th className="px-4 py-3.5">Available pharmacies</th>
-                  <th className="px-4 py-3.5 text-right">Clinic price</th>
+                  <th className="px-4 py-3.5 text-right">Base price</th>
                   <th className="px-4 py-3.5">Availability</th>
                   <th className="px-5 py-3.5 text-right">Status</th>
                 </tr>
@@ -366,8 +364,8 @@ export const TreatmentsPage: React.FC = () => {
               <tbody className="divide-y divide-[var(--border)]">
                 {filtered.map((t) => {
                   const availablePharmacies = getAvailablePharmacies(t);
-                  const clinicPrice =
-                    t.heroshipClinicPrice != null ? t.heroshipClinicPrice : t.basePrice ?? t.monthlyPrice;
+                  const basePrice = t.basePrice ?? t.monthlyPrice;
+                  const clinicPrice = t.heroshipClinicPrice;
                   const packageLine =
                     t.shortDescription ||
                     t.medications[0]?.dosage ||
@@ -417,8 +415,13 @@ export const TreatmentsPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-4 align-top text-right tabular-nums">
                         <div className="font-semibold text-[var(--text)]">
-                          {formatCurrency(clinicPrice)}
+                          {formatCurrency(basePrice)}
                         </div>
+                        {clinicPrice != null && (
+                          <div className="mt-1 text-[11px] text-[var(--muted)]">
+                            Clinic {formatCurrency(clinicPrice)}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-4 align-top">
                         <Badge variant="neutral" className="uppercase text-[10px] tracking-wide">

@@ -196,7 +196,7 @@ export const AffiliateDashboardPage: React.FC = () => {
             <div>
               <h2 className="text-base font-semibold">Trend · last 30 days</h2>
               <p className="text-xs text-[var(--muted)] mt-0.5">
-                AOV {formatCurrency(stats.aov)} · commission {stats.commissionRate}%
+                AOV {formatCurrency(stats.aov)} · commission is markup over base price
               </p>
             </div>
             <div className="flex rounded-full border border-[var(--border)] p-0.5">
@@ -400,9 +400,9 @@ export const AffiliateDashboardPage: React.FC = () => {
           </a>
         </Card>
         <Card>
-          <div className="text-xs text-[var(--muted)]">Commission rate</div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums">{stats.commissionRate}%</div>
-          <p className="mt-1 text-xs text-[var(--muted)]">Default on referred sales</p>
+          <div className="text-xs text-[var(--muted)]">Commission</div>
+          <div className="mt-2 text-2xl font-semibold tabular-nums">Markup</div>
+          <p className="mt-1 text-xs text-[var(--muted)]">Sell price minus Becoming base price</p>
         </Card>
       </div>
 

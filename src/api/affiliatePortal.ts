@@ -105,6 +105,12 @@ export async function fetchAffiliateDashboard() {
   );
 }
 
+export async function fetchAffiliateFees() {
+  return apiRequest<{ success: boolean; data: { setupFee: number; monthlyFee: number } }>(
+    '/api/v1/affiliate-portal/fees'
+  );
+}
+
 export async function fetchMyAffiliate() {
   return apiRequest<{ success: boolean; data: Partner }>('/api/v1/affiliate-portal/me');
 }
@@ -130,11 +136,14 @@ export async function updateMyStorefront(
     brandName: string;
     tagline: string | null;
     logoUrl: string | null;
+    faviconUrl: string | null;
     primaryColor: string;
     accentColor: string;
     supportEmail: string | null;
     customDomain: string | null;
     isPublished: boolean;
+    metaTitle: string | null;
+    metaDescription: string | null;
   }>
 ) {
   return apiRequest<{ success: boolean; data: Partner }>('/api/v1/affiliate-portal/storefront', {

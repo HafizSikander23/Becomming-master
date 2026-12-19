@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -40,17 +40,89 @@ const MED_FORMS: Medication['form'][] = [
   'Oral Tablet',
 ];
 
+type TreatmentDraft = Omit<Treatment, 'id' | 'activePatientCount' | 'monthlyRevenue'>;
+
+function draftFromTreatment(existing: Treatment): TreatmentDraft {
+  return {
+    name: existing.name,
+    slug: existing.slug,
+    category: existing.category,
+    description: existing.description,
+    shortDescription: existing.shortDescription ?? '',
+    imageUrl: existing.imageUrl ?? '',
+    basePrice: existing.basePrice ?? existing.monthlyPrice,
+    active: existing.active,
+    medications: existing.medications,
+    variants: existing.variants,
+    monthlyPrice: existing.monthlyPrice,
+    quarterlyPrice: existing.quarterlyPrice,
+    consultationCost: existing.consultationCost,
+    partnerPrice: existing.partnerPrice,
+    markupType: existing.markupType,
+    markupValue: existing.markupValue,
+    assignedPharmacyIds: existing.assignedPharmacyIds,
+    availableStates: existing.availableStates,
+    heroshipOfferId: existing.heroshipOfferId ?? null,
+    heroshipProductId: existing.heroshipProductId ?? null,
+    heroshipPharmacyId: existing.heroshipPharmacyId ?? null,
+    heroshipPharmacyName: existing.heroshipPharmacyName ?? null,
+    heroshipClinicPrice: existing.heroshipClinicPrice ?? null,
+    heroshipSyncedAt: existing.heroshipSyncedAt ?? null,
+  };
+}
+
+const EMPTY_DRAFT: TreatmentDraft = {
+  name: '',
+  slug: '',
+  category: 'Weight Management',
+  description: '',
+  shortDescription: '',
+  imageUrl: '',
+  basePrice: 299,
+  active: true,
+  medications: [
+    {
+      id: `med-${Date.now()}`,
+      name: '',
+      dosage: '',
+      form: 'Injectable',
+      strength: '',
+      medicationCost: 75,
+    },
+  ],
+  variants: [
+    {
+      id: `var-${Date.now()}`,
+      label: 'Standard Clinical Tier',
+      dosageTier: 'Tier 1',
+      priceDelta: 0,
+      sku: `BCM-NEW-${Date.now()}`,
+    },
+  ],
+  monthlyPrice: 299,
+  quarterlyPrice: 799,
+  consultationCost: 40,
+  partnerPrice: 235,
+  markupType: 'percentage',
+  markupValue: 100,
+  assignedPharmacyIds: [],
+  availableStates: ['CA', 'TX', 'FL', 'NY', 'CO', 'AZ', 'WA', 'MA', 'IL', 'GA'],
+};
+
 export const TreatmentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isNew = !id || id === 'new';
   const navigate = useNavigate();
 
   const treatments = useAppStore((s) => s.treatments);
+  const treatmentsLoading = useAppStore((s) => s.treatmentsLoading);
   const pharmacies = useAppStore((s) => s.pharmacies);
+  const fetchTreatments = useAppStore((s) => s.fetchTreatments);
   const addTreatment = useAppStore((s) => s.addTreatment);
   const updateTreatment = useAppStore((s) => s.updateTreatment);
   const deleteTreatment = useAppStore((s) => s.deleteTreatment);
   const can = useAppStore((s) => s.can);
+  const authMode = useAppStore((s) => s.authMode);
 
   const existing = !isNew ? treatments.find((t) => t.id === id) : undefined;
 
@@ -58,74 +130,22 @@ export const TreatmentDetailPage: React.FC = () => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [regionFilter, setRegionFilter] = useState<string>('ALL');
   const [draggedPhId, setDraggedPhId] = useState<string | null>(null);
+  const [hydratedId, setHydratedId] = useState<string | null>(existing?.id ?? null);
 
-  const [draft, setDraft] = useState<Omit<Treatment, 'id' | 'activePatientCount' | 'monthlyRevenue'>>(() =>
-    existing
-      ? {
-          name: existing.name,
-          slug: existing.slug,
-          category: existing.category,
-          description: existing.description,
-          shortDescription: existing.shortDescription ?? '',
-          imageUrl: existing.imageUrl ?? '',
-          basePrice: existing.basePrice ?? existing.monthlyPrice,
-          active: existing.active,
-          medications: existing.medications,
-          variants: existing.variants,
-          monthlyPrice: existing.monthlyPrice,
-          quarterlyPrice: existing.quarterlyPrice,
-          consultationCost: existing.consultationCost,
-          partnerPrice: existing.partnerPrice,
-          markupType: existing.markupType,
-          markupValue: existing.markupValue,
-          assignedPharmacyIds: existing.assignedPharmacyIds,
-          availableStates: existing.availableStates,
-          heroshipOfferId: existing.heroshipOfferId ?? null,
-          heroshipProductId: existing.heroshipProductId ?? null,
-          heroshipPharmacyId: existing.heroshipPharmacyId ?? null,
-          heroshipPharmacyName: existing.heroshipPharmacyName ?? null,
-          heroshipClinicPrice: existing.heroshipClinicPrice ?? null,
-          heroshipSyncedAt: existing.heroshipSyncedAt ?? null,
-        }
-      : {
-          name: '',
-          slug: '',
-          category: 'Weight Management',
-          description: '',
-          shortDescription: '',
-          imageUrl: '',
-          basePrice: 299,
-          active: true,
-          medications: [
-            {
-              id: `med-${Date.now()}`,
-              name: '',
-              dosage: '',
-              form: 'Injectable',
-              strength: '',
-              medicationCost: 75,
-            },
-          ],
-          variants: [
-            {
-              id: `var-${Date.now()}`,
-              label: 'Standard Clinical Tier',
-              dosageTier: 'Tier 1',
-              priceDelta: 0,
-              sku: `BCM-NEW-${Date.now()}`,
-            },
-          ],
-          monthlyPrice: 299,
-          quarterlyPrice: 799,
-          consultationCost: 40,
-          partnerPrice: 235,
-          markupType: 'percentage',
-          markupValue: 100,
-          assignedPharmacyIds: [],
-          availableStates: ['CA', 'TX', 'FL', 'NY', 'CO', 'AZ', 'WA', 'MA', 'IL', 'GA'],
-        }
+  const [draft, setDraft] = useState<TreatmentDraft>(() =>
+    existing ? draftFromTreatment(existing) : EMPTY_DRAFT
   );
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isNew) void fetchTreatments();
+  }, [fetchTreatments, authMode, isNew]);
+
+  useEffect(() => {
+    if (!existing || hydratedId === existing.id) return;
+    setDraft(draftFromTreatment(existing));
+    setHydratedId(existing.id);
+  }, [existing, hydratedId]);
 
   const medCostTotal = useMemo(
     () => draft.medications.reduce((sum, m) => sum + Number(m.medicationCost || 0), 0),
@@ -150,6 +170,7 @@ export const TreatmentDetailPage: React.FC = () => {
 
   const handleSave = async () => {
     if (!draft.name.trim()) return;
+    if (!isNew && !existing) return;
     const payload = {
       ...draft,
       slug: draft.slug || draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
@@ -305,6 +326,24 @@ export const TreatmentDetailPage: React.FC = () => {
 
   const canEdit = can('treatments', isNew ? 'create' : 'edit');
 
+  if (!isNew && !existing) {
+    return (
+      <PageTransition className="space-y-4">
+        <button
+          type="button"
+          onClick={() => navigate('/treatments')}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Treatments Catalog
+        </button>
+        <p className="text-sm text-[var(--muted)]">
+          {treatmentsLoading ? 'Loading treatment…' : 'Treatment not found.'}
+        </p>
+      </PageTransition>
+    );
+  }
+
   return (
     <PageTransition className="space-y-6">
       <div>
@@ -428,7 +467,7 @@ export const TreatmentDetailPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                Base Price (affiliate catalog)
+                Base price (before affiliate markup)
               </label>
               <input
                 type="number"

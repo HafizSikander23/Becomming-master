@@ -13,13 +13,15 @@ import { Tabs } from '../../components/ui/Tabs';
 import { Badge } from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ApiClientError } from '../../api/client';
+import { changePasswordRequest } from '../../api/auth';
 import { useAppStore } from '../../store/useAppStore';
+import { formatCurrency } from '../../utils/format';
 import {
   getPatientStorefrontUrl,
   getStorefrontProductionHost,
 } from '../../utils/storefrontUrl';
 
-type TabId = 'profile' | 'payout' | 'storefront' | 'notifications';
+type TabId = 'profile' | 'payout' | 'storefront' | 'notifications' | 'security';
 
 export const AffiliateSettingsPage: React.FC = () => {
   const addToast = useAppStore((s) => s.addToast);
@@ -59,6 +61,9 @@ export const AffiliateSettingsPage: React.FC = () => {
     payoutEmail: true,
     weeklyDigest: false,
   });
+  const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [fees, setFees] = useState({ setupFee: 1000, monthlyFee: 500 });
 
   useEffect(() => {
     let cancelled = false;
@@ -66,10 +71,14 @@ export const AffiliateSettingsPage: React.FC = () => {
       setLoading(true);
       setError('');
       try {
-        const res = await affiliatePortalApi.fetchMyAffiliate();
+        const [res, feeRes] = await Promise.all([
+          affiliatePortalApi.fetchMyAffiliate(),
+          affiliatePortalApi.fetchAffiliateFees().catch(() => null),
+        ]);
         if (cancelled) return;
         const a = res.data;
         setPartner(a);
+        if (feeRes?.data) setFees(feeRes.data);
         setProfile({
           contactName: a.contactName || '',
           phone: a.phone || '',
@@ -183,6 +192,44 @@ export const AffiliateSettingsPage: React.FC = () => {
     }
   };
 
+  const savePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordForm.current) {
+      addToast({ title: 'Current password required', variant: 'error' });
+      return;
+    }
+    if (passwordForm.next.length < 8 || passwordForm.next !== passwordForm.confirm) {
+      addToast({
+        title: 'Password validation failed',
+        description: 'New password must be 8+ characters and match confirmation.',
+        variant: 'error',
+      });
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      await changePasswordRequest({
+        currentPassword: passwordForm.current,
+        newPassword: passwordForm.next,
+        confirmPassword: passwordForm.confirm,
+      });
+      setPasswordForm({ current: '', next: '', confirm: '' });
+      addToast({
+        title: 'Password changed',
+        description: 'Use the new password the next time you sign in.',
+        variant: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Could not change password',
+        description: err instanceof ApiClientError ? err.message : 'Try again',
+        variant: 'error',
+      });
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-4 max-w-4xl">
@@ -221,6 +268,7 @@ export const AffiliateSettingsPage: React.FC = () => {
           { id: 'payout', label: 'Payouts' },
           { id: 'storefront', label: 'Storefront' },
           { id: 'notifications', label: 'Notifications' },
+          { id: 'security', label: 'Security' },
         ]}
         activeTab={tab}
         onChange={(id) => setTab(id as TabId)}
@@ -235,6 +283,12 @@ export const AffiliateSettingsPage: React.FC = () => {
             </Field>
             <Field label="Affiliate code">
               <Input value={partner.code} disabled />
+            </Field>
+            <Field label="Account creation / first month">
+              <Input value={formatCurrency(fees.setupFee)} disabled />
+            </Field>
+            <Field label="Monthly fee after first month">
+              <Input value={formatCurrency(fees.monthlyFee)} disabled />
             </Field>
             <Field label="Contact name">
               <Input
@@ -465,6 +519,46 @@ export const AffiliateSettingsPage: React.FC = () => {
             </Link>
           </Card>
         </div>
+      )}
+
+      {tab === 'security' && (
+        <Card>
+          <h2 className="text-lg font-semibold">Change password</h2>
+          <p className="mt-1 mb-4 text-sm text-[var(--muted)]">
+            Update the password for {currentUser?.email || partner.email}.
+          </p>
+          <form onSubmit={savePassword} className="space-y-4 max-w-md">
+            <Field label="Current password">
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={passwordForm.current}
+                onChange={(e) => setPasswordForm((p) => ({ ...p, current: e.target.value }))}
+              />
+            </Field>
+            <Field label="New password" hint="At least 8 characters">
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={passwordForm.next}
+                onChange={(e) => setPasswordForm((p) => ({ ...p, next: e.target.value }))}
+              />
+            </Field>
+            <Field label="Confirm new password">
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={passwordForm.confirm}
+                onChange={(e) => setPasswordForm((p) => ({ ...p, confirm: e.target.value }))}
+              />
+            </Field>
+            <div className="flex justify-end">
+              <Button type="submit" variant="primary" loading={passwordSaving}>
+                Update password
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {tab === 'notifications' && (

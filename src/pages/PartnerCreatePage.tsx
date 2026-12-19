@@ -23,6 +23,7 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { Toggle } from '../components/ui/Toggle';
 import { formatCurrency } from '../utils/format';
 import { getStorefrontRootDomain } from '../utils/storefrontUrl';
+import { fetchAffiliateFees } from '../api/settings';
 
 const STEPS = ['Organization', 'Storefront', 'Catalog', 'Payout & review'] as const;
 
@@ -96,10 +97,26 @@ export const PartnerCreatePage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [productSearch, setProductSearch] = useState('');
   const [showAssignedOnly, setShowAssignedOnly] = useState(false);
+  const [fees, setFees] = useState({ setupFee: 1000, monthlyFee: 500 });
 
   useEffect(() => {
     void fetchTreatments();
   }, [fetchTreatments, authMode]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchAffiliateFees();
+        if (!cancelled) setFees(res.data);
+      } catch {
+        /* keep defaults if settings API is unavailable */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!can('partners', 'create')) navigate('/partners', { replace: true });
@@ -721,16 +738,13 @@ export const PartnerCreatePage: React.FC = () => {
                       onChange={(e) => setForm((f) => ({ ...f, payoutEmail: e.target.value }))}
                     />
                   </Field>
-                  <Field label="Default commission %">
+                  <Field
+                    label="Account fees"
+                    hint="Admin sets these in Settings → Affiliates. Commission is the affiliate markup over base price."
+                  >
                     <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.1"
-                      value={form.commissionRate}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))
-                      }
+                      value={`${formatCurrency(fees.setupFee)} setup · ${formatCurrency(fees.monthlyFee)} / month`}
+                      disabled
                     />
                   </Field>
                 </div>
@@ -772,8 +786,8 @@ export const PartnerCreatePage: React.FC = () => {
                     <li className="flex gap-2">
                       <Check className="w-4 h-4 text-[#F5A623] shrink-0 mt-0.5" />
                       <span>
-                        {form.commissionRate}% commission · {form.payoutMethod.toUpperCase()} →{' '}
-                        {form.payoutEmail || form.email || '—'}
+                        {formatCurrency(fees.setupFee)} setup · {formatCurrency(fees.monthlyFee)}/mo ·{' '}
+                        {form.payoutMethod.toUpperCase()} → {form.payoutEmail || form.email || '—'}
                       </span>
                     </li>
                   </ul>
@@ -811,7 +825,7 @@ export const PartnerCreatePage: React.FC = () => {
                         {idx === 0 && (form.name || 'Name & contact')}
                         {idx === 1 && storePreviewHost}
                         {idx === 2 && `${enabledProducts.length} products`}
-                        {idx === 3 && `${form.commissionRate}% · ${form.payoutMethod}`}
+                        {idx === 3 && `${formatCurrency(fees.setupFee)} · ${form.payoutMethod}`}
                       </div>
                     </div>
                   </li>

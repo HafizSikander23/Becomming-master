@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -22,7 +22,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useAppStore } from '../store/useAppStore';
-import { useSimulatedLoading } from '../hooks/useSimulatedLoading';
+import { fetchAdminDashboard, type AdminDashboardData } from '../api/dashboard';
+import { ApiClientError } from '../api/client';
 import { PageTransition } from '../components/ui/PageTransition';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -32,14 +33,6 @@ import { Tabs } from '../components/ui/Tabs';
 import { Skeleton, StatCardSkeleton } from '../components/ui/Skeleton';
 import type { DateRangePreset } from '../types';
 import { cn, formatCurrency, formatDate, formatRelativeTime } from '../utils/format';
-
-const RANGE_MULTIPLIERS: Record<DateRangePreset, number> = {
-  today: 0.08,
-  '7d': 0.28,
-  '30d': 1,
-  quarter: 2.85,
-  custom: 1.45,
-};
 
 const RANGE_LABELS: { id: DateRangePreset; label: string }[] = [
   { id: 'today', label: 'Today' },
@@ -61,14 +54,8 @@ const STATUS_COLORS: Record<string, string> = {
   Refunded: '#B3ADA3',
 };
 
-const PLAN_MIX = [
-  { label: 'Monthly', share: 46, color: 'var(--primary)' },
-  { label: 'Quarterly', share: 31, color: 'var(--accent)' },
-  { label: 'Annual', share: 23, color: '#B9CFC4' },
-];
-
 const CHART_METRIC_LABEL = {
-  revenue: 'MRR',
+  revenue: 'Revenue',
   orders: 'Orders',
   patients: 'New Patients',
 } as const;
@@ -113,21 +100,47 @@ const tooltipStyle: React.CSSProperties = {
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const currentUser = useAppStore((s) => s.currentUser);
-  const patients = useAppStore((s) => s.patients);
-  const leads = useAppStore((s) => s.leads);
-  const orders = useAppStore((s) => s.orders);
-  const treatments = useAppStore((s) => s.treatments);
-  const partners = useAppStore((s) => s.partners);
-  const auditLogs = useAppStore((s) => s.auditLogs);
   const can = useAppStore((s) => s.can);
 
-  const { loading, lastUpdated, refresh } = useSimulatedLoading(600);
   const [dateRange, setDateRange] = useState<DateRangePreset>('30d');
   const [customStart, setCustomStart] = useState('2026-10-15');
   const [customEnd, setCustomEnd] = useState('2026-11-27');
   const [chartMetric, setChartMetric] = useState<'revenue' | 'orders' | 'patients'>('revenue');
+  const [data, setData] = useState<AdminDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState(new Date());
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const mult = RANGE_MULTIPLIERS[dateRange];
+  const refresh = () => setReloadKey((k) => k + 1);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await fetchAdminDashboard({
+          range: dateRange,
+          start: dateRange === 'custom' ? customStart : undefined,
+          end: dateRange === 'custom' ? customEnd : undefined,
+        });
+        if (!cancelled) {
+          setData(res.data);
+          setLastUpdated(new Date());
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof ApiClientError ? err.message : 'Failed to load dashboard');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [dateRange, customStart, customEnd, reloadKey]);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -138,105 +151,77 @@ export const DashboardPage: React.FC = () => {
 
   const firstName = currentUser?.name.split(' ')[0] ?? 'Executive';
 
-  // Compute dynamic KPIs driven by both real mock store counts and selected date range
-  const stats = useMemo(() => {
-    const basePatients = 1840 + patients.length;
-    const baseOrders = 920 + orders.length;
-    const activeLeadsCount = leads.filter((l) => l.stage !== 'Converted' && l.stage !== 'Lost').length;
-    const baseActiveLeads = 148 + activeLeadsCount;
-    const baseRevenue = treatments.reduce((sum, t) => sum + t.monthlyRevenue, 0);
-    const pendingCount = orders.filter(
-      (o) => o.status === 'Pending' || o.status === 'Under Review'
-    ).length;
+  const stats = data?.stats ?? {
+    totalPatients: 0,
+    totalOrders: 0,
+    activeLeads: 0,
+    revenue: 0,
+    conversionRate: 0,
+    pendingOrders: 0,
+    patientsTrend: 0,
+    ordersTrend: 0,
+    revenueTrend: 0,
+    leadsTrend: 0,
+    conversionTrend: 0,
+    pendingTrend: 0,
+    patientsSpark: [],
+    ordersSpark: [],
+    revenueSpark: [],
+  };
 
-    return {
-      totalPatients: Math.max(patients.length, Math.round(basePatients * (dateRange === 'today' ? 0.04 : mult))),
-      totalOrders: Math.max(orders.length, Math.round(baseOrders * mult)),
-      activeLeads: Math.max(activeLeadsCount, Math.round(baseActiveLeads * (dateRange === 'today' ? 0.18 : mult * 0.85))),
-      revenue: Math.round(baseRevenue * mult),
-      conversionRate: Number((31.4 + (dateRange === 'quarter' ? 2.1 : dateRange === 'today' ? -1.2 : 0.8)).toFixed(1)),
-      pendingOrders: Math.max(pendingCount, Math.round(pendingCount * (dateRange === 'quarter' ? 3.2 : dateRange === 'today' ? 1 : 1.8))),
-    };
-  }, [patients.length, orders, leads, treatments, dateRange, mult]);
-
-  const areaSeries = useMemo(() => {
-    const labels =
-      dateRange === 'today'
-        ? ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM']
-        : dateRange === '7d'
-        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-        : dateRange === 'quarter'
-        ? ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12']
-        : ['Nov 1', 'Nov 5', 'Nov 9', 'Nov 13', 'Nov 17', 'Nov 21', 'Nov 25', 'Nov 27'];
-
-    return labels.map((label, idx) => {
-      const wave = 0.82 + Math.sin(idx * 0.75) * 0.16 + idx * 0.045;
-      return {
-        label,
-        revenue: Math.round(48000 * (dateRange === 'today' ? 0.14 : dateRange === '7d' ? 0.35 : dateRange === 'quarter' ? 2.2 : 1.15) * wave),
-        orders: Math.round(112 * (dateRange === 'today' ? 0.16 : dateRange === '7d' ? 0.42 : dateRange === 'quarter' ? 2.1 : 1.1) * wave),
-        patients: Math.round(46 * (dateRange === 'today' ? 0.18 : dateRange === '7d' ? 0.45 : dateRange === 'quarter' ? 2.0 : 1.1) * wave),
-      };
-    });
-  }, [dateRange]);
-
+  const areaSeries = data?.series ?? [];
   const seriesTotal = useMemo(
     () => areaSeries.reduce((sum, p) => sum + p[chartMetric], 0),
     [areaSeries, chartMetric]
   );
-
-  // Subscription health, derived from existing stats
-  const health = useMemo(() => {
-    const activePlans = Math.round(stats.totalPatients * 0.62);
-    const retention = Number(Math.min(97, 84 + stats.conversionRate * 0.28).toFixed(1));
-    const pendingRebills = stats.pendingOrders;
-    const rebillValue = Math.round(stats.revenue * 0.06);
-    const mrr = Math.round(stats.revenue / Math.max(mult, 0.08));
-    return { activePlans, retention, pendingRebills, rebillValue, mrr };
-  }, [stats, mult]);
-
-  const partnerRows = useMemo(
-    () => [...partners].sort((a, b) => b.monthlyRevenue - a.monthlyRevenue).slice(0, 6),
-    [partners]
-  );
-
+  const health = data?.health ?? {
+    activePlans: 0,
+    retention: 0,
+    pendingRebills: 0,
+    rebillValue: 0,
+    mrr: 0,
+  };
+  const planMix = data?.planMix?.length
+    ? data.planMix
+    : [
+        { label: 'Monthly', share: 0, color: 'var(--primary)' },
+        { label: 'Quarterly', share: 0, color: 'var(--accent)' },
+      ];
+  const partnerRows = (data?.partners ?? []).slice(0, 6);
   const partnerTotals = useMemo(
     () => ({
-      count: partners.length,
-      referred: partners.reduce((sum, p) => sum + p.patientsReferred, 0),
-      mrr: partners.reduce((sum, p) => sum + p.monthlyRevenue, 0),
+      count: data?.partners.length ?? 0,
+      referred: (data?.partners ?? []).reduce((sum, p) => sum + p.patientsReferred, 0),
+      mrr: (data?.partners ?? []).reduce((sum, p) => sum + p.monthlyRevenue, 0),
     }),
-    [partners]
+    [data]
   );
-
-  const orderStatusData = useMemo(() => {
-    const counts: Record<string, number> = {};
-    orders.forEach((o) => {
-      counts[o.status] = (counts[o.status] || 0) + 1;
-    });
-    return Object.entries(counts)
-      .map(([name, value]) => ({
-        name,
-        value: Math.max(value, Math.round(value * (dateRange === 'quarter' ? 4 : dateRange === '30d' ? 2 : 1))),
-        color: STATUS_COLORS[name] || '#B3ADA3',
-      }))
-      .sort((a, b) => b.value - a.value);
-  }, [orders, dateRange]);
-
+  const orderStatusData = (data?.orderStatus ?? []).map((row) => ({
+    ...row,
+    color: STATUS_COLORS[row.name] || '#B3ADA3',
+  }));
   const orderStatusTotal = orderStatusData.reduce((acc, d) => acc + d.value, 0);
-
   const topTreatments = useMemo(() => {
-    const sorted = [...treatments].sort((a, b) => b.monthlyRevenue - a.monthlyRevenue).slice(0, 5);
-    const maxRev = sorted[0]?.monthlyRevenue || 1;
-    return sorted.map((t) => ({
+    const rows = data?.topTreatments ?? [];
+    const maxRev = rows[0]?.monthlyRevenue || 1;
+    return rows.map((t) => ({
       ...t,
-      scaledRevenue: Math.round(t.monthlyRevenue * mult),
+      scaledRevenue: t.monthlyRevenue,
       pct: Math.round((t.monthlyRevenue / maxRev) * 100),
     }));
-  }, [treatments, mult]);
+  }, [data]);
+  const recentOrders = data?.recentOrders ?? [];
+  const recentActivity = data?.recentActivity ?? [];
+  const pendingOrderCount = stats.pendingOrders;
 
-  const recentOrders = useMemo(() => orders.slice(0, 8), [orders]);
-  const pendingOrderCount = orders.filter((o) => o.status === 'Pending').length;
+  if (error && !data) {
+    return (
+      <Card>
+        <h2 className="text-lg font-semibold">Couldn’t load dashboard</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">{error}</p>
+      </Card>
+    );
+  }
 
   return (
     <PageTransition className="space-y-6">
@@ -328,7 +313,7 @@ export const DashboardPage: React.FC = () => {
           variant="ghost"
           size="sm"
           withArrow
-          onClick={() => navigate('/orders?status=Pending')}
+          onClick={() => navigate('/orders')}
         >
           Pending orders ({pendingOrderCount})
         </Button>
@@ -346,24 +331,24 @@ export const DashboardPage: React.FC = () => {
               {
                 label: 'Total Patients',
                 value: stats.totalPatients,
-                trendPercent: 14.2,
-                sparkline: [120, 134, 148, 152, 169, 184, 198],
+                trendPercent: stats.patientsTrend,
+                sparkline: stats.patientsSpark,
                 icon: <Users className="w-4 h-4" />,
                 onClick: () => navigate('/patients'),
               },
               {
                 label: 'Total Orders',
                 value: stats.totalOrders,
-                trendPercent: 18.6,
-                sparkline: [88, 92, 105, 102, 118, 130, 145],
+                trendPercent: stats.ordersTrend,
+                sparkline: stats.ordersSpark,
                 icon: <ShoppingBag className="w-4 h-4" />,
                 onClick: () => navigate('/orders'),
               },
               {
                 label: 'Active Leads',
                 value: stats.activeLeads,
-                trendPercent: 9.4,
-                sparkline: [64, 71, 68, 79, 85, 92, 98],
+                trendPercent: stats.leadsTrend,
+                sparkline: stats.ordersSpark,
                 icon: <UserPlus className="w-4 h-4" />,
                 onClick: () => navigate('/leads'),
               },
@@ -371,8 +356,8 @@ export const DashboardPage: React.FC = () => {
                 label: 'Revenue',
                 value: stats.revenue,
                 prefix: '$',
-                trendPercent: 22.8,
-                sparkline: [210, 240, 265, 290, 325, 368, 412],
+                trendPercent: stats.revenueTrend,
+                sparkline: stats.revenueSpark,
                 icon: <DollarSign className="w-4 h-4" />,
                 highlightGold: true,
                 onClick: () => navigate('/orders'),
@@ -382,18 +367,18 @@ export const DashboardPage: React.FC = () => {
                 value: stats.conversionRate,
                 suffix: '%',
                 decimals: 1,
-                trendPercent: 3.1,
-                sparkline: [27, 28.4, 29.1, 29.8, 30.5, 31.2, 32.1],
+                trendPercent: stats.conversionTrend,
+                sparkline: stats.ordersSpark,
                 icon: <Percent className="w-4 h-4" />,
                 onClick: () => navigate('/leads'),
               },
               {
                 label: 'Pending Orders',
                 value: stats.pendingOrders,
-                trendPercent: -6.4,
-                sparkline: [22, 19, 24, 18, 16, 14, 12],
+                trendPercent: stats.pendingTrend,
+                sparkline: stats.ordersSpark,
                 icon: <Clock className="w-4 h-4" />,
-                onClick: () => navigate('/orders?status=Pending'),
+                onClick: () => navigate('/orders'),
               },
             ].map((item, idx) => (
               <motion.div
@@ -525,7 +510,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
-                  {PLAN_MIX.map((p) => (
+                  {planMix.map((p) => (
                     <div
                       key={p.label}
                       style={{ width: `${p.share}%`, backgroundColor: p.color }}
@@ -534,7 +519,7 @@ export const DashboardPage: React.FC = () => {
                   ))}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                  {PLAN_MIX.map((p) => (
+                  {planMix.map((p) => (
                     <span key={p.label} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
                       <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
                       {p.label} <span className="tabular-nums text-[var(--text)]">{p.share}%</span>
@@ -577,7 +562,7 @@ export const DashboardPage: React.FC = () => {
                     variant="secondary"
                     size="sm"
                     withArrow
-                    onClick={() => navigate('/orders?status=Pending')}
+                    onClick={() => navigate('/orders')}
                   >
                     Review
                   </Button>
@@ -741,7 +726,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => navigate(`/treatments/${t.id}`)}
+                  onClick={() => navigate('/treatments')}
                   className="w-full text-left cursor-pointer group"
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
@@ -783,6 +768,8 @@ export const DashboardPage: React.FC = () => {
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
+          ) : recentOrders.length === 0 ? (
+            <p className="px-6 pb-6 text-sm text-[var(--muted)]">No storefront orders yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -803,7 +790,7 @@ export const DashboardPage: React.FC = () => {
                       className="hover:bg-[var(--elevated)]/60 transition-colors cursor-pointer"
                     >
                       <td className="px-6 py-3 font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
-                        {order.id}
+                        {order.orderNumber || order.id}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="font-medium text-[var(--text)]">{order.patientName}</div>
@@ -847,16 +834,20 @@ export const DashboardPage: React.FC = () => {
             </div>
           ) : (
             <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--border)]">
-              {auditLogs.slice(0, 6).map((entry) => (
-                <div key={entry.id} className="relative">
-                  <span className="absolute -left-[20px] top-1.5 w-2 h-2 rounded-full bg-[var(--accent)] ring-4 ring-[var(--surface)]" />
-                  <div className="text-xs font-semibold text-[var(--text)]">{entry.action}</div>
-                  <div className="mt-0.5 text-xs text-[var(--muted)] truncate">{entry.target}</div>
-                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--muted)]/80">
-                    {entry.actorName} · {formatRelativeTime(entry.timestamp)}
+              {recentActivity.length === 0 ? (
+                <p className="text-sm text-[var(--muted)]">No order activity yet.</p>
+              ) : (
+                recentActivity.map((entry) => (
+                  <div key={entry.id} className="relative">
+                    <span className="absolute -left-[20px] top-1.5 w-2 h-2 rounded-full bg-[var(--accent)] ring-4 ring-[var(--surface)]" />
+                    <div className="text-xs font-semibold text-[var(--text)]">{entry.action}</div>
+                    <div className="mt-0.5 text-xs text-[var(--muted)] truncate">{entry.target}</div>
+                    <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--muted)]/80">
+                      {entry.actorName} · {formatRelativeTime(entry.timestamp)}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           )}
         </Card>

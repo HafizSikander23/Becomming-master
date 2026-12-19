@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, Plus } from 'lucide-react';
-import { useAppStore } from '../store/useAppStore';
+import { Eye } from 'lucide-react';
 import { useDebounce } from '../hooks/useDebounce';
-import { useSimulatedLoading } from '../hooks/useSimulatedLoading';
-import { US_STATES } from '../data/mockData';
 import type { Order, OrderStatus } from '../types';
 import { PageTransition } from '../components/ui/PageTransition';
 import { Button } from '../components/ui/Button';
@@ -12,9 +9,10 @@ import { Badge, getStatusBadgeVariant } from '../components/ui/Badge';
 import { SearchInput } from '../components/ui/SearchInput';
 import { FilterChips, type ActiveFilterChip } from '../components/ui/FilterChips';
 import { DataTable, type ColumnDef } from '../components/ui/DataTable';
-import { Modal } from '../components/ui/Modal';
 import { formatCurrency, formatDate } from '../utils/format';
 import { Select } from '../components/ui/Select';
+import { fetchAdminOrders } from '../api/orders';
+import { ApiClientError } from '../api/client';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'Pending',
@@ -30,15 +28,10 @@ const ORDER_STATUSES: OrderStatus[] = [
 export const OrdersPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { loading } = useSimulatedLoading(500);
 
-  const orders = useAppStore((s) => s.orders);
-  const patients = useAppStore((s) => s.patients);
-  const treatments = useAppStore((s) => s.treatments);
-  const pharmacies = useAppStore((s) => s.pharmacies);
-  const addOrder = useAppStore((s) => s.addOrder);
-  const updateOrderStatus = useAppStore((s) => s.updateOrderStatus);
-  const can = useAppStore((s) => s.can);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 220);
@@ -46,15 +39,6 @@ export const OrdersPage: React.FC = () => {
   const [pharmacyFilter, setPharmacyFilter] = useState<string>('ALL');
   const [treatmentFilter, setTreatmentFilter] = useState<string>('ALL');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
-
-  // Create Order Modal
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newOrderForm, setNewOrderForm] = useState({
-    patientId: patients[0]?.id ?? '',
-    treatmentId: treatments[0]?.id ?? '',
-    pharmacyId: pharmacies[0]?.id ?? '',
-    billingCycle: 'Monthly' as 'Monthly' | 'Quarterly',
-  });
 
   useEffect(() => {
     const st = searchParams.get('status');
@@ -64,11 +48,51 @@ export const OrdersPage: React.FC = () => {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await fetchAdminOrders();
+        if (!cancelled) setOrders(res.data);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof ApiClientError ? err.message : 'Failed to load orders');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const pharmacies = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const order of orders) map.set(order.pharmacyId, order.pharmacyName);
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [orders]);
+
+  const treatments = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const order of orders) {
+      if (order.treatmentId) map.set(order.treatmentId, order.treatmentName);
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [orders]);
+
+  const states = useMemo(
+    () => Array.from(new Set(orders.map((o) => o.patientState).filter(Boolean))).sort(),
+    [orders]
+  );
+
   const filteredOrders = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     return orders.filter((o) => {
       if (q) {
-        const hay = `${o.id} ${o.patientName} ${o.treatmentName} ${o.pharmacyName} ${o.patientState}`.toLowerCase();
+        const hay = `${o.id} ${o.orderNumber || ''} ${o.patientName} ${o.treatmentName} ${o.pharmacyName} ${o.patientState}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
@@ -106,44 +130,15 @@ export const OrdersPage: React.FC = () => {
     setStateFilter('ALL');
   };
 
-  const handleCreateOrder = (e: React.FormEvent) => {
-    e.preventDefault();
-    const pt = patients.find((p) => p.id === newOrderForm.patientId);
-    const tr = treatments.find((t) => t.id === newOrderForm.treatmentId);
-    const ph = pharmacies.find((p) => p.id === newOrderForm.pharmacyId);
-    if (!pt || !tr || !ph) return;
-
-    const amount =
-      newOrderForm.billingCycle === 'Quarterly' ? tr.quarterlyPrice : tr.monthlyPrice;
-
-    const created = addOrder({
-      patientId: pt.id,
-      patientName: `${pt.firstName} ${pt.lastName}`,
-      patientState: pt.state,
-      treatmentId: tr.id,
-      treatmentName: tr.name,
-      variantLabel: tr.variants[0]?.label ?? 'Standard',
-      pharmacyId: ph.id,
-      pharmacyName: ph.name,
-      amount,
-      consultationFee: tr.consultationCost,
-      shippingFee: 0,
-      billingCycle: newOrderForm.billingCycle,
-      status: 'Pending',
-    });
-    setCreateOpen(false);
-    navigate(`/orders/${created.id}`);
-  };
-
   const columns: ColumnDef<Order>[] = [
     {
       key: 'id',
       header: 'Order ID',
       sortable: true,
-      sortValue: (o) => o.id,
+      sortValue: (o) => o.orderNumber || o.id,
       render: (o) => (
         <span className="font-mono text-xs font-semibold text-[#F5A623] whitespace-nowrap">
-          {o.id}
+          {o.orderNumber || o.id}
         </span>
       ),
     },
@@ -200,27 +195,7 @@ export const OrdersPage: React.FC = () => {
       header: 'Pipeline Status',
       sortable: true,
       sortValue: (o) => o.status,
-      render: (o) => (
-        <div onClick={(e) => e.stopPropagation()}>
-          {can('orders', 'edit') ? (
-            <Select
-              aria-label={`Change status for ${o.id}`}
-              value={o.status}
-              onChange={(e) => updateOrderStatus(o.id, e.target.value as OrderStatus)}
-              size="sm"
-              className="w-auto min-w-[120px]"
-            >
-              {ORDER_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <Badge variant={getStatusBadgeVariant(o.status)}>{o.status}</Badge>
-          )}
-        </div>
-      ),
+      render: (o) => <Badge variant={getStatusBadgeVariant(o.status)}>{o.status}</Badge>,
     },
     {
       key: 'createdAt',
@@ -262,23 +237,15 @@ export const OrdersPage: React.FC = () => {
             Order Management
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Clinical approvals, pharmacy dispatch, and patient deliveries.
+            Storefront checkouts, PayPal captures, and fulfillment status.
           </p>
         </div>
-
-        {can('orders', 'create') && (
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Create Order
-          </Button>
-        )}
       </div>
 
-      {/* Filters Toolbar */}
+      {error && (
+        <p className="text-sm text-[var(--danger,#D64545)]">{error}</p>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           value={search}
@@ -336,9 +303,9 @@ export const OrdersPage: React.FC = () => {
           className="w-full sm:w-auto sm:min-w-[160px]"
         >
           <option value="ALL">All States</option>
-          {US_STATES.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.code}
+          {states.map((s) => (
+            <option key={s} value={s}>
+              {s}
             </option>
           ))}
         </Select>
@@ -352,93 +319,10 @@ export const OrdersPage: React.FC = () => {
         loading={loading}
         onRowClick={(o) => navigate(`/orders/${o.id}`)}
         emptyTitle="No matching orders"
-        emptyDescription="Try adjusting your status, pharmacy, or search filters."
+        emptyDescription="Paid storefront checkouts will appear here after PayPal capture."
         emptyActionLabel="Reset Filters"
         onEmptyAction={clearAll}
       />
-
-      {/* Create Order Modal */}
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Create Prescription Order"
-        subtitle="Manually generate and route a clinical refill or new patient order"
-      >
-        <form onSubmit={handleCreateOrder} className="space-y-4">
-          <div>
-            <label className="block text-xs text-[var(--muted)] mb-1">Patient</label>
-            <Select
-              value={newOrderForm.patientId}
-              onChange={(e) => setNewOrderForm({ ...newOrderForm, patientId: e.target.value })}
-              size="md"
-              className="w-full"
-            >
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.firstName} {p.lastName} ({p.state})
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <label className="block text-xs text-[var(--muted)] mb-1">Treatment</label>
-            <Select
-              value={newOrderForm.treatmentId}
-              onChange={(e) => setNewOrderForm({ ...newOrderForm, treatmentId: e.target.value })}
-              size="md"
-              className="w-full"
-            >
-              {treatments.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} (${t.monthlyPrice}/mo · ${t.quarterlyPrice}/qtr)
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-[var(--muted)] mb-1">Fulfillment Pharmacy</label>
-              <Select
-                value={newOrderForm.pharmacyId}
-                onChange={(e) => setNewOrderForm({ ...newOrderForm, pharmacyId: e.target.value })}
-                size="md"
-                className="w-full"
-              >
-                {pharmacies.map((ph) => (
-                  <option key={ph.id} value={ph.id}>
-                    {ph.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--muted)] mb-1">Billing Cycle</label>
-              <Select
-                value={newOrderForm.billingCycle}
-                onChange={(e) =>
-                  setNewOrderForm({
-                    ...newOrderForm,
-                    billingCycle: e.target.value as 'Monthly' | 'Quarterly',
-                  })
-                }
-                size="md"
-                className="w-full"
-              >
-                <option value="Monthly">Monthly</option>
-                <option value="Quarterly">Quarterly</option>
-              </Select>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary">
-              Create & Route Order
-            </Button>
-          </div>
-        </form>
-      </Modal>
     </PageTransition>
   );
 };

@@ -748,17 +748,11 @@ export const PartnersPage: React.FC = () => {
                   onChange={(e) => setForm((f) => ({ ...f, payoutEmail: e.target.value }))}
                 />
               </Field>
-              <Field label="Default Commission %">
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="0.1"
-                  value={form.commissionRate}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))
-                  }
-                />
+              <Field
+                label="Commission"
+                hint="Affiliate commission is the markup over the admin base price."
+              >
+                <Input value="Markup over base price" disabled />
               </Field>
             </div>
           </div>
