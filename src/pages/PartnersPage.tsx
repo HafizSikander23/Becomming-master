@@ -18,6 +18,7 @@ import { Card } from '../components/ui/Card';
 import { Toggle } from '../components/ui/Toggle';
 import { formatCurrency, formatDate, formatRelativeTime } from '../utils/format';
 import { Field, Input, Textarea } from '../components/ui/Field';
+import { getPatientStorefrontUrl, getStorefrontRootDomain } from '../utils/storefrontUrl';
 
 interface ProductAssignRow {
   productId: string;
@@ -369,6 +370,32 @@ export const PartnersPage: React.FC = () => {
       },
     },
     {
+      key: 'storefront',
+      header: 'Storefront',
+      render: (r) => {
+        const published = Boolean(r.storefront?.isPublished);
+        const url = getPatientStorefrontUrl(
+          r.storefront?.subdomain,
+          r.storefront?.customDomain,
+          !published
+        );
+        return (
+          <div className="text-sm">
+            <Badge variant={published ? 'gold' : 'neutral'}>{published ? 'Live' : 'Draft'}</Badge>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 block text-xs text-[#F5A623] hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Open shop ↗
+            </a>
+          </div>
+        );
+      },
+    },
+    {
       key: 'status',
       header: 'Status',
       sortable: true,
@@ -652,7 +679,7 @@ export const PartnersPage: React.FC = () => {
                   onChange={(e) => setForm((f) => ({ ...f, brandName: e.target.value }))}
                 />
               </Field>
-              <Field label="Subdomain *" hint="yourname.becoming.health">
+              <Field label="Subdomain *" hint={`yourname.${getStorefrontRootDomain()}`}>
                 <Input
                   value={form.subdomain}
                   onChange={(e) =>

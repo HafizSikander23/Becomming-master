@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Copy, ExternalLink, Upload } from 'lucide-react';
 import * as affiliatePortalApi from '../../api/affiliatePortal';
 import type { Partner } from '../../types';
 import { PageTransition } from '../../components/ui/PageTransition';
@@ -10,6 +11,12 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Badge } from '../../components/ui/Badge';
 import { ApiClientError } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import {
+  getPatientStorefrontUrl,
+  getStorefrontPreviewUrl,
+  getStorefrontProductionHost,
+  resolveBrandAssetUrl,
+} from '../../utils/storefrontUrl';
 
 interface StorefrontForm {
   brandName: string;
@@ -39,6 +46,8 @@ export const AffiliateStorefrontPage: React.FC = () => {
   const [form, setForm] = useState<StorefrontForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -79,8 +88,16 @@ export const AffiliateStorefrontPage: React.FC = () => {
   };
 
   const subdomain = partner?.storefront?.subdomain || partner?.code?.toLowerCase() || '';
-  const previewHost =
-    form.customDomain.trim() || (subdomain ? `${subdomain}.becoming.health` : 'your-brand.becoming.health');
+  const previewUrl = useMemo(
+    () => getStorefrontPreviewUrl(subdomain, !form.isPublished),
+    [subdomain, form.isPublished]
+  );
+  const liveUrl = useMemo(
+    () => getPatientStorefrontUrl(subdomain, form.customDomain, !form.isPublished),
+    [subdomain, form.customDomain, form.isPublished]
+  );
+  const productionHost = getStorefrontProductionHost(subdomain, form.customDomain);
+  const assignedCount = (partner?.products || []).filter((p) => p.enabled).length;
 
   const handleSave = async () => {
     if (!form.brandName.trim()) {
@@ -104,9 +121,12 @@ export const AffiliateStorefrontPage: React.FC = () => {
         isPublished: form.isPublished,
       });
       setPartner(res.data);
+      setPreviewKey((k) => k + 1);
       addToast({
         title: 'Storefront saved',
-        description: form.isPublished ? 'Your branding is published.' : 'Saved as draft.',
+        description: form.isPublished
+          ? 'Your branded shop is live for patients.'
+          : 'Saved as draft. Publish when you are ready.',
         variant: 'success',
       });
     } catch (err) {
@@ -120,9 +140,29 @@ export const AffiliateStorefrontPage: React.FC = () => {
     }
   };
 
+  const handleLogoFile = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const res = await affiliatePortalApi.uploadMyLogo(file);
+      setPartner(res.data);
+      setForm((f) => ({ ...f, logoUrl: res.data.storefront?.logoUrl || f.logoUrl }));
+      setPreviewKey((k) => k + 1);
+      addToast({ title: 'Logo uploaded', variant: 'success' });
+    } catch (err) {
+      addToast({
+        title: 'Could not upload logo',
+        description: err instanceof ApiClientError ? err.message : 'Try a JPG or PNG under 5MB.',
+        variant: 'error',
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="space-y-4 max-w-5xl">
+      <div className="space-y-4 max-w-6xl">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-72" />
       </div>
@@ -139,26 +179,58 @@ export const AffiliateStorefrontPage: React.FC = () => {
   }
 
   return (
-    <PageTransition className="space-y-6 max-w-5xl">
+    <PageTransition className="space-y-6 max-w-6xl">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Storefront</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Update brand name, colors, logo, and publish status. Subdomain is managed by Becoming.
+            Your shop is a separate website. Branding and assigned products appear there.
+            Prices come from the Products page.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={form.isPublished ? 'gold' : 'neutral'}>
             {form.isPublished ? 'Published' : 'Draft'}
           </Badge>
+          <Badge variant="neutral">{assignedCount} products live</Badge>
           <Button variant="primary" loading={saving} onClick={handleSave}>
             Save storefront
           </Button>
         </div>
       </div>
 
+      <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="text-xs text-[var(--muted)]">Demo shop URL</div>
+          <div className="mt-1 text-sm font-mono truncate">{liveUrl}</div>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            Production opens on the affiliate domain: {productionHost || 'set a custom domain'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            leftIcon={<Copy className="w-4 h-4" />}
+            onClick={async () => {
+              await navigator.clipboard.writeText(liveUrl);
+              addToast({ title: 'Link copied', variant: 'success' });
+            }}
+          >
+            Copy link
+          </Button>
+          <a
+            href={liveUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--elevated)]"
+          >
+            Open shop <ExternalLink className="w-4 h-4" />
+          </a>
+        </div>
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3 space-y-4">
+        <Card className="lg:col-span-2 space-y-4">
           <Field label="Brand name">
             <Input
               value={form.brandName}
@@ -174,11 +246,39 @@ export const AffiliateStorefrontPage: React.FC = () => {
               rows={2}
             />
           </Field>
+          <Field label="Logo">
+            <div className="flex items-center gap-3">
+              {form.logoUrl ? (
+                <img
+                  src={resolveBrandAssetUrl(form.logoUrl)}
+                  alt=""
+                  className="h-12 w-12 rounded-lg object-cover border border-[var(--border)]"
+                />
+              ) : (
+                <div
+                  className="h-12 w-12 rounded-lg flex items-center justify-center text-sm font-semibold"
+                  style={{ background: form.accentColor, color: '#111' }}
+                >
+                  {(form.brandName || 'B').slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <label className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border)] px-4 text-sm cursor-pointer hover:bg-[var(--elevated)]">
+                <Upload className="w-4 h-4" />
+                {uploading ? 'Uploading…' : 'Upload logo'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => void handleLogoFile(e.target.files?.[0])}
+                />
+              </label>
+            </div>
+          </Field>
           <Field label="Logo URL">
             <Input
               value={form.logoUrl}
               onChange={(e) => setField('logoUrl', e.target.value)}
-              placeholder="https://..."
+              placeholder="https://... or /assets/affiliates/..."
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -221,7 +321,11 @@ export const AffiliateStorefrontPage: React.FC = () => {
           </Field>
           <Field
             label="Custom domain"
-            hint={subdomain ? `Default: ${subdomain}.becoming.health` : undefined}
+            hint={
+              subdomain
+                ? `Production shop domain. Default: ${getStorefrontProductionHost(subdomain)}`
+                : undefined
+            }
           >
             <Input
               value={form.customDomain}
@@ -233,7 +337,7 @@ export const AffiliateStorefrontPage: React.FC = () => {
             <div>
               <div className="text-sm font-medium">Publish storefront</div>
               <div className="text-xs text-[var(--muted)]">
-                When off, branding is saved as draft only.
+                Draft shops stay hidden from patients. Preview still works for you.
               </div>
             </div>
             <Toggle
@@ -243,49 +347,24 @@ export const AffiliateStorefrontPage: React.FC = () => {
           </div>
         </Card>
 
-        <Card className="lg:col-span-2 space-y-3">
-          <h2 className="text-sm font-medium text-[var(--muted)]">Live preview</h2>
-          <div
-            className="rounded-2xl border border-[var(--border)] p-5 overflow-hidden min-h-[220px]"
-            style={{
-              background: `linear-gradient(145deg, ${form.primaryColor} 0%, color-mix(in srgb, ${form.primaryColor} 70%, #1a1a1a) 100%)`,
-            }}
-          >
-            <div className="flex items-center gap-3">
-              {form.logoUrl ? (
-                <img
-                  src={form.logoUrl}
-                  alt=""
-                  className="h-10 w-10 rounded-lg object-cover bg-white/10"
-                />
-              ) : (
-                <div
-                  className="h-10 w-10 rounded-lg flex items-center justify-center text-sm font-semibold"
-                  style={{ background: form.accentColor, color: '#111' }}
-                >
-                  {(form.brandName || 'B').slice(0, 1).toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0 text-white">
-                <div className="font-semibold truncate">{form.brandName || 'Partner brand'}</div>
-                <div className="text-xs text-white/65 truncate">
-                  {form.tagline || 'Storefront preview'}
-                </div>
-              </div>
+        <Card className="lg:col-span-3 space-y-3 p-0 overflow-hidden">
+          <div className="px-5 pt-5 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-medium">Live shop preview</h2>
+              <p className="text-xs text-[var(--muted)] mt-0.5">
+                Save branding, then refresh. Catalog and prices update from your assigned products.
+              </p>
             </div>
-            <div className="mt-4 text-xs text-white/55 font-mono truncate">{previewHost}</div>
-            <button
-              type="button"
-              className="mt-4 inline-flex h-9 items-center rounded-full px-4 text-sm font-medium"
-              style={{ background: form.accentColor, color: '#111' }}
-            >
-              Get started
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => setPreviewKey((k) => k + 1)}>
+              Refresh
+            </Button>
           </div>
-          <p className="text-xs text-[var(--muted)] leading-relaxed">
-            Public landing pages will use this branding. Intake, PayPal, physician review, and
-            Heroship fulfillment stay on Becoming’s stack.
-          </p>
+          <iframe
+            key={previewKey}
+            title="Storefront preview"
+            src={previewUrl}
+            className="w-full h-[640px] border-t border-[var(--border)] bg-white"
+          />
         </Card>
       </div>
     </PageTransition>

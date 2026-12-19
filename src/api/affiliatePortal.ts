@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { apiRequest, ApiClientError, getAuthToken } from './client';
 import type { Partner } from '../types';
 
 export interface AffiliateChartPoint {
@@ -150,6 +150,23 @@ export async function updateMyPrices(
     method: 'PATCH',
     body: { prices },
   });
+}
+
+export async function uploadMyLogo(file: File) {
+  const token = getAuthToken();
+  const base = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+  const body = new FormData();
+  body.append('file', file);
+  const res = await fetch(`${base}/api/v1/affiliate-portal/logo`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body,
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new ApiClientError(res.status, payload?.message || 'Logo upload failed', payload);
+  }
+  return payload as { success: boolean; data: Partner };
 }
 
 export async function updateMySettings(

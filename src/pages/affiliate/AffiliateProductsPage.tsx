@@ -170,7 +170,7 @@ export const AffiliateProductsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Products</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Becoming assigns your catalog. Set sell prices at or above base — blank uses base.
+            These are the products on your public storefront. Set sell prices at or above base — blank uses base.
           </p>
         </div>
         <Button

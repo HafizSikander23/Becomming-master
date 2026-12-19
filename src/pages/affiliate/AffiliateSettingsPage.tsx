@@ -14,6 +14,10 @@ import { Badge } from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ApiClientError } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import {
+  getPatientStorefrontUrl,
+  getStorefrontProductionHost,
+} from '../../utils/storefrontUrl';
 
 type TabId = 'profile' | 'payout' | 'storefront' | 'notifications';
 
@@ -389,7 +393,10 @@ export const AffiliateSettingsPage: React.FC = () => {
                 onChange={(e) => setStore((s) => ({ ...s, supportEmail: e.target.value }))}
               />
             </Field>
-            <Field label="Custom domain" hint={`Default: ${subdomain}.becoming.health`}>
+            <Field
+              label="Custom domain"
+              hint={`Patients open this shop on its own website. Default: ${getStorefrontProductionHost(subdomain)}`}
+            >
               <Input
                 value={store.customDomain}
                 onChange={(e) => setStore((s) => ({ ...s, customDomain: e.target.value }))}
@@ -439,10 +446,21 @@ export const AffiliateSettingsPage: React.FC = () => {
                 </div>
               </div>
               <div className="mt-4 text-xs text-white/55 font-mono truncate">
-                {store.customDomain || `${subdomain}.becoming.health`}
+                {getStorefrontProductionHost(subdomain, store.customDomain)}
               </div>
             </div>
-            <Link to="/affiliate/products" className="text-xs font-medium text-[#F5A623] hover:underline">
+            <a
+              href={getPatientStorefrontUrl(subdomain, store.customDomain, !store.isPublished)}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-medium text-[#F5A623] hover:underline"
+            >
+              Open live shop ↗
+            </a>
+            <Link to="/affiliate/storefront" className="block text-xs font-medium text-[#F5A623] hover:underline">
+              Full storefront editor ↗
+            </Link>
+            <Link to="/affiliate/products" className="block text-xs font-medium text-[#F5A623] hover:underline">
               Edit product prices ↗
             </Link>
           </Card>

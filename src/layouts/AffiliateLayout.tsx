@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Store,
   X,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
@@ -20,6 +21,7 @@ const NAV = [
   { label: 'Orders', path: '/affiliate/orders', icon: ShoppingBag },
   { label: 'Products', path: '/affiliate/products', icon: Package },
   { label: 'Revenue', path: '/affiliate/revenue', icon: DollarSign },
+  { label: 'Storefront', path: '/affiliate/storefront', icon: Store },
   { label: 'Settings', path: '/affiliate/settings', icon: Settings },
 ];
 
@@ -98,7 +100,11 @@ export const AffiliateLayout: React.FC = () => {
 
           <div className="border-t border-[var(--border)] pt-4">
             <div className="flex items-center gap-3 px-2 mb-3">
-              <Avatar initials={currentUser?.avatarInitials || 'AF'} size="sm" />
+              <Avatar
+                name={currentUser?.name || 'Affiliate'}
+                initials={currentUser?.avatarInitials || 'AF'}
+                size="sm"
+              />
               <div className="min-w-0">
                 <div className="text-sm font-medium truncate">{currentUser?.name}</div>
                 <div className="text-[11px] text-[var(--muted)] truncate">{currentUser?.email}</div>

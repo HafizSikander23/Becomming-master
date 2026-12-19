@@ -22,6 +22,7 @@ import { Select } from '../components/ui/Select';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Toggle } from '../components/ui/Toggle';
 import { formatCurrency } from '../utils/format';
+import { getStorefrontRootDomain } from '../utils/storefrontUrl';
 
 const STEPS = ['Organization', 'Storefront', 'Catalog', 'Payout & review'] as const;
 
@@ -133,7 +134,7 @@ export const PartnerCreatePage: React.FC = () => {
   const storePreviewHost = useMemo(() => {
     const sub =
       form.subdomain.trim() || form.code.toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'partner';
-    return form.customDomain.trim() || `${sub}.becoming.health`;
+    return form.customDomain.trim() || `${sub}.${getStorefrontRootDomain()}`;
   }, [form.subdomain, form.code, form.customDomain]);
 
   const setProductEnabled = (productId: string, enabled: boolean) => {
@@ -496,7 +497,7 @@ export const PartnerCreatePage: React.FC = () => {
                       placeholder="Care that meets you where you are"
                     />
                   </Field>
-                  <Field label="Subdomain *" hint="partner.becoming.health">
+                  <Field label="Subdomain *" hint={`partner.${getStorefrontRootDomain()}`}>
                     <Input
                       value={form.subdomain}
                       onChange={(e) =>

@@ -30,6 +30,10 @@ import { StatCard } from '../../components/ui/StatCard';
 import { Skeleton, StatCardSkeleton } from '../../components/ui/Skeleton';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { ApiClientError } from '../../api/client';
+import {
+  getPatientStorefrontUrl,
+  getStorefrontProductionHost,
+} from '../../utils/storefrontUrl';
 
 const STATUS_COLORS: Record<string, string> = {
   Pending: '#F5A623',
@@ -112,11 +116,15 @@ export const AffiliateDashboardPage: React.FC = () => {
   }
 
   const { affiliate, stats, charts, recentOrders } = data;
-  const host =
-    affiliate.storefront?.customDomain ||
-    (affiliate.storefront?.subdomain
-      ? `${affiliate.storefront.subdomain}.becoming.health`
-      : null);
+  const host = getStorefrontProductionHost(
+    affiliate.storefront?.subdomain,
+    affiliate.storefront?.customDomain
+  );
+  const previewUrl = getPatientStorefrontUrl(
+    affiliate.storefront?.subdomain,
+    affiliate.storefront?.customDomain,
+    !stats.storefrontPublished
+  );
 
   return (
     <PageTransition className="space-y-6 max-w-6xl">
@@ -380,11 +388,16 @@ export const AffiliateDashboardPage: React.FC = () => {
           <p className="mt-1 text-xs text-[var(--muted)]">{stats.customPrices} custom prices set</p>
         </Card>
         <Card>
-          <div className="text-xs text-[var(--muted)]">Landing URL</div>
+          <div className="text-xs text-[var(--muted)]">Production domain</div>
           <div className="mt-2 text-sm font-mono truncate">{host || 'Not configured'}</div>
-          <Link to="/affiliate/settings" className="mt-3 inline-block text-xs font-medium text-[#F5A623] hover:underline">
-            Storefront settings ↗
-          </Link>
+          <a
+            href={previewUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-block text-xs font-medium text-[#F5A623] hover:underline"
+          >
+            Open live shop ↗
+          </a>
         </Card>
         <Card>
           <div className="text-xs text-[var(--muted)]">Commission rate</div>
