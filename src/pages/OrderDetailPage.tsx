@@ -69,7 +69,7 @@ export const OrderDetailPage: React.FC = () => {
           <EmptyState
             title="Order not found"
             description={error || 'We could not locate this order ID in the BECOMING registry.'}
-            actionLabel="Back to Orders"
+            actionLabel="Back to product orders"
             onAction={() => navigate('/orders')}
           />
         </Card>
@@ -90,7 +90,7 @@ export const OrderDetailPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] mb-3 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Orders
+          Back to product orders
         </button>
 
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
@@ -208,6 +208,28 @@ export const OrderDetailPage: React.FC = () => {
         </Card>
       </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card>
+          <div className="text-xs text-[#F5A623] font-medium mb-2">Affiliate</div>
+          <div className="text-lg font-semibold text-[var(--text)]">
+            {order.affiliateName || 'Unassigned'}
+          </div>
+          <div className="mt-1 text-xs text-[var(--muted)]">
+            Commission is the markup over the Becoming base price.
+          </div>
+        </Card>
+        <Card>
+          <div className="text-xs text-[#F5A623] font-medium mb-2">Affiliate commission</div>
+          <div className="text-2xl font-semibold tabular-nums text-[#F5A623]">
+            {formatCurrency(Number(order.commission || 0))}
+          </div>
+          <div className="mt-1 text-xs text-[var(--muted)]">
+            Base {formatCurrency(Number(order.baseAmount || 0))} · captured{' '}
+            {formatCurrency(order.amount)}
+          </div>
+        </Card>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 space-y-6">
           <Card>
@@ -235,7 +257,37 @@ export const OrderDetailPage: React.FC = () => {
                   {formatCurrency(order.amount)}
                 </dd>
               </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[var(--muted)]">Platform base</dt>
+                <dd className="font-medium tabular-nums">
+                  {formatCurrency(Number(order.baseAmount || 0))}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[var(--muted)]">Affiliate commission</dt>
+                <dd className="font-medium tabular-nums text-[#F5A623]">
+                  {formatCurrency(Number(order.commission || 0))}
+                </dd>
+              </div>
             </dl>
+            {order.items && order.items.length > 0 && (
+              <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4">
+                {order.items.map((item) => (
+                  <div key={`${item.productId}-${item.plan}`} className="flex items-start justify-between gap-3 text-sm">
+                    <div>
+                      <div className="font-medium text-[var(--text)]">{item.name}</div>
+                      <div className="text-xs text-[var(--muted)]">
+                        {item.quantity} × {formatCurrency(item.unitPrice)} · base{' '}
+                        {formatCurrency(Number(item.baseUnitPrice || 0))}
+                      </div>
+                    </div>
+                    <div className="text-right tabular-nums text-[#F5A623]">
+                      {formatCurrency(Number(item.commission || 0))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
 

@@ -6,6 +6,7 @@ interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg';
   customLogoUrl?: string | null;
   className?: string;
+  caption?: string;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -13,6 +14,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 'md',
   customLogoUrl,
   className,
+  caption = 'Master Admin Portal',
 }) => {
   const iconSize = size === 'sm' ? 32 : size === 'lg' ? 54 : 38;
 
@@ -116,8 +118,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             BECOMING
           </span>
           {size === 'lg' && (
-            <span className="mt-1.5 text-[11px] tracking-[0.24em] text-[var(--muted)] uppercase">
-              Master Admin Portal
+            <span className="mt-1.5 text-[11px] tracking-[0.24em] uppercase opacity-60">
+              {caption}
             </span>
           )}
         </div>

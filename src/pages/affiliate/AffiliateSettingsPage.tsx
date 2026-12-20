@@ -16,6 +16,7 @@ import { ApiClientError } from '../../api/client';
 import { changePasswordRequest } from '../../api/auth';
 import { useAppStore } from '../../store/useAppStore';
 import { formatCurrency } from '../../utils/format';
+import { SetupFeeCheckout } from '../../components/affiliate/SetupFeeCheckout';
 import {
   getPatientStorefrontUrl,
   getStorefrontProductionHost,
@@ -275,6 +276,29 @@ export const AffiliateSettingsPage: React.FC = () => {
         variant="segmented"
       />
 
+      {tab === 'profile' && partner.setupFeePaid === false && (
+        <Card className="space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold">Setup fee unpaid</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Finish account creation by paying {formatCurrency(partner.setupFeeAmount || fees.setupFee)}.
+              Admin still reviews the account before the storefront goes live.
+            </p>
+          </div>
+          <SetupFeeCheckout
+            setupFee={partner.setupFeeAmount || fees.setupFee}
+            onPaid={() => {
+              setPartner((current) => (current ? { ...current, setupFeePaid: true } : current));
+              addToast({
+                title: 'Setup fee paid',
+                description: 'Admin will review the account next.',
+                variant: 'success',
+              });
+            }}
+          />
+        </Card>
+      )}
+
       {tab === 'profile' && (
         <Card className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -460,10 +484,13 @@ export const AffiliateSettingsPage: React.FC = () => {
             <div className="flex items-center justify-between rounded-xl border border-[var(--border)] px-4 py-3">
               <div>
                 <div className="text-sm font-medium">Publish storefront</div>
-                <div className="text-xs text-[var(--muted)]">Draft stays private until published</div>
+                <div className="text-xs text-[var(--muted)]">
+                  The shop can go live after the setup fee is paid and admin approval.
+                </div>
               </div>
               <Toggle
                 checked={store.isPublished}
+                disabled={partner.status !== 'Active' || partner.setupFeePaid === false}
                 onChange={(v) => setStore((s) => ({ ...s, isPublished: v }))}
               />
             </div>
@@ -503,14 +530,20 @@ export const AffiliateSettingsPage: React.FC = () => {
                 {getStorefrontProductionHost(subdomain, store.customDomain)}
               </div>
             </div>
-            <a
-              href={getPatientStorefrontUrl(subdomain, store.customDomain, !store.isPublished)}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-medium text-[#F5A623] hover:underline"
-            >
-              Open live shop ↗
-            </a>
+            {partner.status === 'Active' && partner.setupFeePaid !== false ? (
+              <a
+                href={getPatientStorefrontUrl(subdomain, store.customDomain, !store.isPublished)}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-medium text-[#F5A623] hover:underline"
+              >
+                Open live shop ↗
+              </a>
+            ) : (
+              <p className="text-xs text-[var(--muted)]">
+                The storefront opens after the setup fee is paid and admin approval.
+              </p>
+            )}
             <Link to="/affiliate/storefront" className="block text-xs font-medium text-[#F5A623] hover:underline">
               Full storefront editor ↗
             </Link>

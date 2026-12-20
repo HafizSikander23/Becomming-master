@@ -360,7 +360,7 @@ export const DashboardPage: React.FC = () => {
                 sparkline: stats.revenueSpark,
                 icon: <DollarSign className="w-4 h-4" />,
                 highlightGold: true,
-                onClick: () => navigate('/orders'),
+                onClick: () => navigate('/payments'),
               },
               {
                 label: 'Conversion Rate',
@@ -427,7 +427,7 @@ export const DashboardPage: React.FC = () => {
               activeTab={chartMetric}
               onChange={(id) => setChartMetric(id as 'revenue' | 'orders' | 'patients')}
               tabs={[
-                { id: 'revenue', label: 'MRR' },
+                { id: 'revenue', label: 'Revenue' },
                 { id: 'orders', label: 'Orders' },
                 { id: 'patients', label: 'New Patients' },
               ]}

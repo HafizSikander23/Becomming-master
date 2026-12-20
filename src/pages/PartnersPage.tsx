@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { Building2, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useDebounce } from '../hooks/useDebounce';
 import { US_STATES } from '../data/mockData';
@@ -9,9 +9,11 @@ import { PageTransition } from '../components/ui/PageTransition';
 import { Button } from '../components/ui/Button';
 import { Badge, getStatusBadgeVariant } from '../components/ui/Badge';
 import { SearchInput } from '../components/ui/SearchInput';
+import { FilterChips, type ActiveFilterChip } from '../components/ui/FilterChips';
 import { DataTable, type ColumnDef } from '../components/ui/DataTable';
 import { Drawer } from '../components/ui/Drawer';
 import { Dropdown } from '../components/ui/Dropdown';
+import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Select } from '../components/ui/Select';
 import { Card } from '../components/ui/Card';
@@ -108,11 +110,15 @@ export const PartnersPage: React.FC = () => {
   const debounced = useDebounce(search, 220);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [tierFilter, setTierFilter] = useState('ALL');
+  const [setupFilter, setSetupFilter] = useState('ALL');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<PartnerForm>(EMPTY);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [statusPartner, setStatusPartner] = useState<Partner | null>(null);
+  const [nextStatus, setNextStatus] = useState<PartnerStatus>('Pending');
   const [saving, setSaving] = useState(false);
+  const [statusSaving, setStatusSaving] = useState(false);
   const [productSearch, setProductSearch] = useState('');
   const [showAssignedOnly, setShowAssignedOnly] = useState(false);
 
@@ -129,16 +135,64 @@ export const PartnersPage: React.FC = () => {
     return partners.filter((p) => {
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
       if (tierFilter !== 'ALL' && p.tier !== tierFilter) return false;
+      if (setupFilter === 'UNPAID' && p.setupFeePaid !== false) return false;
+      if (setupFilter === 'PAID' && p.setupFeePaid === false) return false;
       if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
-        p.contactName.toLowerCase().includes(q) ||
-        p.email.toLowerCase().includes(q) ||
-        p.state.toLowerCase().includes(q)
-      );
+      return [
+        p.name,
+        p.code,
+        p.contactName,
+        p.email,
+        p.phone,
+        p.city,
+        p.state,
+        p.storefront?.brandName,
+        p.storefront?.subdomain,
+        p.storefront?.customDomain,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
     });
-  }, [partners, debounced, statusFilter, tierFilter]);
+  }, [partners, debounced, statusFilter, tierFilter, setupFilter]);
+
+  const filterChips: ActiveFilterChip[] = useMemo(() => {
+    const list: ActiveFilterChip[] = [];
+    if (statusFilter !== 'ALL') {
+      list.push({
+        key: 'status',
+        label: 'Status',
+        value: statusFilter,
+        onRemove: () => setStatusFilter('ALL'),
+      });
+    }
+    if (tierFilter !== 'ALL') {
+      list.push({
+        key: 'tier',
+        label: 'Tier',
+        value: tierFilter,
+        onRemove: () => setTierFilter('ALL'),
+      });
+    }
+    if (setupFilter !== 'ALL') {
+      list.push({
+        key: 'setup',
+        label: 'Setup fee',
+        value: setupFilter === 'UNPAID' ? 'Unpaid' : 'Paid',
+        onRemove: () => setSetupFilter('ALL'),
+      });
+    }
+    if (debounced.trim()) {
+      list.push({
+        key: 'search',
+        label: 'Search',
+        value: debounced.trim(),
+        onRemove: () => setSearch(''),
+      });
+    }
+    return list;
+  }, [statusFilter, tierFilter, setupFilter, debounced]);
 
   const stats = useMemo(() => {
     const active = partners.filter((p) => p.status === 'Active');
@@ -152,6 +206,28 @@ export const PartnersPage: React.FC = () => {
 
   const openCreate = () => {
     navigate('/partners/new');
+  };
+
+  const openStatus = (partner: Partner) => {
+    setStatusPartner(partner);
+    setNextStatus(partner.status);
+  };
+
+  const saveStatus = async () => {
+    if (!statusPartner) return;
+    if (nextStatus === statusPartner.status) {
+      setStatusPartner(null);
+      return;
+    }
+    setStatusSaving(true);
+    try {
+      await updatePartner(statusPartner.id, { status: nextStatus });
+      setStatusPartner(null);
+    } catch {
+      // toast in store
+    } finally {
+      setStatusSaving(false);
+    }
   };
 
   const openEdit = (partner: Partner) => {
@@ -382,15 +458,19 @@ export const PartnersPage: React.FC = () => {
         return (
           <div className="text-sm">
             <Badge variant={published ? 'gold' : 'neutral'}>{published ? 'Live' : 'Draft'}</Badge>
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 block text-xs text-[#F5A623] hover:underline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              Open shop ↗
-            </a>
+            {r.setupFeePaid === false ? (
+              <div className="mt-1 text-xs text-[var(--muted)]">Pay setup first</div>
+            ) : (
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 block text-xs text-[#F5A623] hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Open shop ↗
+              </a>
+            )}
           </div>
         );
       },
@@ -400,7 +480,12 @@ export const PartnersPage: React.FC = () => {
       header: 'Status',
       sortable: true,
       sortValue: (r) => r.status,
-      render: (r) => <Badge variant={getStatusBadgeVariant(r.status)}>{r.status}</Badge>,
+      render: (r) => (
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant={getStatusBadgeVariant(r.status)}>{r.status}</Badge>
+          {r.setupFeePaid === false && <Badge variant="warning">Setup unpaid</Badge>}
+        </div>
+      ),
     },
     {
       key: 'revenue',
@@ -446,8 +531,15 @@ export const PartnersPage: React.FC = () => {
           }
           items={[
             {
-              label: 'Edit Partner',
+              label: 'Edit affiliate',
+              icon: <Pencil className="w-4 h-4" />,
               onClick: () => openEdit(r),
+              disabled: !can('partners', 'edit'),
+            },
+            {
+              label: 'Update status',
+              icon: <RefreshCw className="w-4 h-4" />,
+              onClick: () => openStatus(r),
               disabled: !can('partners', 'edit'),
             },
             { divider: true, label: '', onClick: () => undefined },
@@ -498,39 +590,60 @@ export const PartnersPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search partners by name, code, contact, or state..."
-          className="flex-1"
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search affiliates by name, code, contact, city, state, or store..."
+            className="flex-1"
+          />
+          <Select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full sm:w-auto sm:min-w-[150px]"
+          >
+            <option value="ALL">All statuses</option>
+            {['Active', 'Pending', 'Paused', 'Churned'].map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter by tier"
+            value={tierFilter}
+            onChange={(e) => setTierFilter(e.target.value)}
+            className="w-full sm:w-auto sm:min-w-[150px]"
+          >
+            <option value="ALL">All tiers</option>
+            {['Strategic', 'Growth', 'Emerging'].map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter by setup fee"
+            value={setupFilter}
+            onChange={(e) => setSetupFilter(e.target.value)}
+            className="w-full sm:w-auto sm:min-w-[160px]"
+          >
+            <option value="ALL">All setup fees</option>
+            <option value="PAID">Setup paid</option>
+            <option value="UNPAID">Setup unpaid</option>
+          </Select>
+        </div>
+        <FilterChips
+          chips={filterChips}
+          onClearAll={() => {
+            setSearch('');
+            setStatusFilter('ALL');
+            setTierFilter('ALL');
+            setSetupFilter('ALL');
+          }}
         />
-        <Select
-          aria-label="Filter by status"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full sm:w-auto sm:min-w-[150px]"
-        >
-          <option value="ALL">All Statuses</option>
-          {['Active', 'Pending', 'Paused', 'Churned'].map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Filter by tier"
-          value={tierFilter}
-          onChange={(e) => setTierFilter(e.target.value)}
-          className="w-full sm:w-auto sm:min-w-[150px]"
-        >
-          <option value="ALL">All Tiers</option>
-          {['Strategic', 'Growth', 'Emerging'].map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
       </div>
 
       <DataTable
@@ -864,6 +977,48 @@ export const PartnersPage: React.FC = () => {
           </Field>
         </div>
       </Drawer>
+
+      <Modal
+        open={Boolean(statusPartner)}
+        onClose={() => setStatusPartner(null)}
+        title="Update status"
+        subtitle={statusPartner ? `${statusPartner.name} · ${statusPartner.code}` : undefined}
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setStatusPartner(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => void saveStatus()} loading={statusSaving}>
+              Save status
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="Status">
+            <Select
+              value={nextStatus}
+              onChange={(e) => setNextStatus(e.target.value as PartnerStatus)}
+            >
+              {(['Active', 'Pending', 'Paused', 'Churned'] as PartnerStatus[]).map((status) => (
+                <option
+                  key={status}
+                  value={status}
+                  disabled={status === 'Active' && statusPartner?.setupFeePaid === false}
+                >
+                  {status}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {statusPartner?.setupFeePaid === false && (
+            <p className="text-xs text-[var(--muted)]">
+              Active stays unavailable until this affiliate pays the setup fee.
+            </p>
+          )}
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteId)}

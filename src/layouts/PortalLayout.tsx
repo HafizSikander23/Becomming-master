@@ -146,7 +146,7 @@ export const PortalLayout: React.FC = () => {
         badgeCount: newLeadCount,
       },
       {
-        label: 'Orders',
+        label: 'Product orders',
         path: '/orders',
         module: 'orders',
         icon: <ShoppingBag className="w-[18px] h-[18px]" />,
@@ -189,7 +189,7 @@ export const PortalLayout: React.FC = () => {
       'command-center': 'Command Center',
       patients: 'Patients',
       leads: 'Leads',
-      orders: 'Orders',
+      orders: 'Product orders',
       treatments: 'Treatments & Medications',
       pharmacies: 'Pharmacies',
       partners: 'Partners',

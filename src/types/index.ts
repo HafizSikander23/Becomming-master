@@ -240,6 +240,21 @@ export interface Order {
   updatedAt: string;
   notes: PatientNote[];
   history: OrderStatusHistoryItem[];
+  affiliateId?: string;
+  affiliateName?: string;
+  customerEmail?: string;
+  commission?: number;
+  baseAmount?: number;
+  items?: Array<{
+    productId: string;
+    name: string;
+    plan: string;
+    quantity: number;
+    unitPrice: number;
+    baseUnitPrice?: number;
+    lineTotal: number;
+    commission?: number;
+  }>;
 }
 
 export type AlertSeverity = 'critical' | 'warning' | 'info';
@@ -377,6 +392,8 @@ export interface Partner {
   contractStart: string;
   lastActivityAt: string;
   notes?: string;
+  setupFeePaid?: boolean;
+  setupFeeAmount?: number | null;
   /** Affiliate storefront / branding */
   storefront?: PartnerStorefront | null;
   account?: PartnerAccount | null;
@@ -418,12 +435,16 @@ export interface MessengerThread {
 }
 
 export type PaymentStatus = 'Succeeded' | 'Pending' | 'Failed' | 'Refunded' | 'Disputed';
-export type PaymentMethod = 'Card' | 'ACH' | 'Wire' | 'Invoice';
+export type PaymentMethod = 'PayPal' | 'Card' | 'ACH' | 'Wire' | 'Invoice';
+export type PaymentKind = 'platform' | 'monthly';
 
 export interface PaymentTransaction {
   id: string;
+  kind?: PaymentKind;
   patientName: string;
   orderId?: string;
+  orderUuid?: string;
+  partnerId?: string;
   partnerName?: string;
   amount: number;
   fee: number;
@@ -432,6 +453,8 @@ export interface PaymentTransaction {
   status: PaymentStatus;
   method: PaymentMethod;
   description: string;
+  paypalOrderId?: string | null;
+  paypalCaptureId?: string | null;
   createdAt: string;
 }
 

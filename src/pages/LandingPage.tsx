@@ -895,7 +895,7 @@ export const LandingPage: React.FC = () => {
               <li><a href="#founders">Founders</a></li><li><a href="#community">The Community</a></li><li><a href="#guides">Health guides</a></li><li><a href="#how">How it works</a></li>
             </ul></div>
             <div><h5>Support</h5><ul>
-              <li><a href="mailto:admin@becomingwelltoday.com">Contact us</a></li><li><a href="#faq">FAQ</a></li><li><a href={`${SITE}/legal/refunds`}>Returns &amp; refunds</a></li><li><Link to="/login">Client login</Link></li>
+              <li><a href="mailto:admin@becomingwelltoday.com">Contact us</a></li><li><a href="#faq">FAQ</a></li><li><a href={`${SITE}/legal/refunds`}>Returns &amp; refunds</a></li><li><Link to="/login">Client login</Link></li><li><Link to="/affiliate/signup">Affiliate signup</Link></li>
             </ul></div>
             <div><h5>Legal</h5><ul>
               <li><a href={`${SITE}/legal/terms`}>Terms</a></li><li><a href={`${SITE}/legal/privacy`}>Privacy</a></li><li><a href={`${SITE}/legal/telehealth-consent`}>Telehealth consent</a></li>

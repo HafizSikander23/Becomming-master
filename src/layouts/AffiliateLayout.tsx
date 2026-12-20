@@ -15,6 +15,10 @@ import { useAppStore } from '../store/useAppStore';
 import { BrandLogo } from '../components/BrandLogo';
 import { Avatar } from '../components/ui/Avatar';
 import { cn } from '../utils/format';
+import * as affiliatePortalApi from '../api/affiliatePortal';
+import type { Partner } from '../types';
+import { SetupFeeCheckout } from '../components/affiliate/SetupFeeCheckout';
+import { formatCurrency } from '../utils/format';
 
 const NAV = [
   { label: 'Overview', path: '/affiliate', icon: LayoutDashboard, end: true },
@@ -31,6 +35,8 @@ export const AffiliateLayout: React.FC = () => {
   const currentUser = useAppStore((s) => s.currentUser);
   const logout = useAppStore((s) => s.logout);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [affiliate, setAffiliate] = useState<Partner | null>(null);
+  const [affiliateReady, setAffiliateReady] = useState(false);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -45,6 +51,24 @@ export const AffiliateLayout: React.FC = () => {
     }
   }, [currentUser, navigate]);
 
+  useEffect(() => {
+    if (!currentUser) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await affiliatePortalApi.fetchMyAffiliate();
+        if (!cancelled) setAffiliate(res.data);
+      } catch {
+        if (!cancelled) setAffiliate(null);
+      } finally {
+        if (!cancelled) setAffiliateReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser, location.pathname]);
+
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
@@ -53,6 +77,94 @@ export const AffiliateLayout: React.FC = () => {
   const pageTitle =
     NAV.find((n) => (n.end ? location.pathname === n.path : location.pathname.startsWith(n.path)))
       ?.label || 'Partner workspace';
+
+  const [feeFallback, setFeeFallback] = useState(0);
+  const setupUnpaid = affiliate?.setupFeePaid === false;
+  const underReview = Boolean(affiliate && affiliate.status !== 'Active' && !setupUnpaid);
+  const setupFee = affiliate?.setupFeeAmount || feeFallback;
+
+  useEffect(() => {
+    if (!setupUnpaid || affiliate?.setupFeeAmount) return;
+    let cancelled = false;
+    affiliatePortalApi
+      .fetchAffiliateFees()
+      .then((res) => {
+        if (!cancelled) setFeeFallback(res.data.setupFee);
+      })
+      .catch(() => {
+        if (!cancelled) setFeeFallback(1000);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [setupUnpaid, affiliate?.setupFeeAmount]);
+
+  if (!affiliateReady) {
+    return (
+      <div className="flex h-full items-center justify-center bg-[var(--bg)] text-sm text-[var(--muted)]">
+        Loading account…
+      </div>
+    );
+  }
+
+  if (underReview) {
+    return (
+      <div className="flex h-full flex-col bg-[var(--bg)] text-[var(--text)]">
+        <header className="flex h-14 items-center justify-between border-b border-[var(--border)] px-5">
+          <BrandLogo size="sm" />
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-sm text-[var(--muted)] hover:text-[var(--text)]"
+          >
+            Sign out
+          </button>
+        </header>
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 py-10">
+          <h1 className="text-3xl font-semibold tracking-tight">Account under review</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+            {affiliate?.name || 'This account'} is under review. You can sign in after admin approval.
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  if (setupUnpaid) {
+    return (
+      <div className="flex h-full flex-col bg-[var(--bg)] text-[var(--text)]">
+        <header className="flex h-14 items-center justify-between border-b border-[var(--border)] px-5">
+          <BrandLogo size="sm" />
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-sm text-[var(--muted)] hover:text-[var(--text)]"
+          >
+            Sign out
+          </button>
+        </header>
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 py-10">
+          <h1 className="text-3xl font-semibold tracking-tight">Pay the setup fee</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+            {affiliate?.name || 'This account'} cannot open the portal or storefront until the
+            setup fee is paid{setupFee > 0 ? ` (${formatCurrency(setupFee)})` : ''}.
+          </p>
+          <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            {setupFee > 0 ? (
+              <SetupFeeCheckout
+                setupFee={setupFee}
+                onPaid={() => {
+                  setAffiliate((current) => (current ? { ...current, setupFeePaid: true } : current));
+                }}
+              />
+            ) : (
+              <p className="text-sm text-[var(--muted)]">Loading the setup fee…</p>
+            )}
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex bg-[var(--bg)] text-[var(--text)]">
@@ -143,6 +255,11 @@ export const AffiliateLayout: React.FC = () => {
           <div className="text-sm font-medium text-[var(--text)]">{pageTitle}</div>
         </header>
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          {affiliate && affiliate.status !== 'Active' && (
+            <div className="mb-5 rounded-xl border border-[#F5A623]/30 bg-[#F5A623]/10 px-4 py-3 text-sm text-[var(--text)]">
+              Admin still needs to approve this account before the storefront can go live.
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

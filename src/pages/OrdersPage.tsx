@@ -11,6 +11,7 @@ import { FilterChips, type ActiveFilterChip } from '../components/ui/FilterChips
 import { DataTable, type ColumnDef } from '../components/ui/DataTable';
 import { formatCurrency, formatDate } from '../utils/format';
 import { Select } from '../components/ui/Select';
+import { Card } from '../components/ui/Card';
 import { fetchAdminOrders } from '../api/orders';
 import { ApiClientError } from '../api/client';
 
@@ -39,6 +40,7 @@ export const OrdersPage: React.FC = () => {
   const [pharmacyFilter, setPharmacyFilter] = useState<string>('ALL');
   const [treatmentFilter, setTreatmentFilter] = useState<string>('ALL');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
+  const [affiliateFilter, setAffiliateFilter] = useState<string>('ALL');
 
   useEffect(() => {
     const st = searchParams.get('status');
@@ -88,20 +90,40 @@ export const OrdersPage: React.FC = () => {
     [orders]
   );
 
+  const affiliates = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const order of orders) {
+      if (order.affiliateId) map.set(order.affiliateId, order.affiliateName || order.affiliateId);
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [orders]);
+
   const filteredOrders = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     return orders.filter((o) => {
       if (q) {
-        const hay = `${o.id} ${o.orderNumber || ''} ${o.patientName} ${o.treatmentName} ${o.pharmacyName} ${o.patientState}`.toLowerCase();
+        const hay = `${o.id} ${o.orderNumber || ''} ${o.patientName} ${o.treatmentName} ${o.pharmacyName} ${o.patientState} ${o.affiliateName || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
       if (pharmacyFilter !== 'ALL' && o.pharmacyId !== pharmacyFilter) return false;
       if (treatmentFilter !== 'ALL' && o.treatmentId !== treatmentFilter) return false;
       if (stateFilter !== 'ALL' && o.patientState !== stateFilter) return false;
+      if (affiliateFilter !== 'ALL' && o.affiliateId !== affiliateFilter) return false;
       return true;
     });
-  }, [orders, debouncedSearch, statusFilter, pharmacyFilter, treatmentFilter, stateFilter]);
+  }, [orders, debouncedSearch, statusFilter, pharmacyFilter, treatmentFilter, stateFilter, affiliateFilter]);
+
+  const summary = useMemo(() => {
+    const paid = filteredOrders.filter((o) => o.status !== 'Cancelled' && o.status !== 'Refunded' && o.status !== 'Pending');
+    return {
+      orders: filteredOrders.length,
+      sales: paid.reduce((sum, o) => sum + o.amount, 0),
+      commission: paid.reduce((sum, o) => sum + Number(o.commission || 0), 0),
+    };
+  }, [filteredOrders]);
 
   const filterChips: ActiveFilterChip[] = useMemo(() => {
     const list: ActiveFilterChip[] = [];
@@ -119,8 +141,17 @@ export const OrdersPage: React.FC = () => {
     if (stateFilter !== 'ALL') {
       list.push({ key: 'state', label: 'State', value: stateFilter, onRemove: () => setStateFilter('ALL') });
     }
+    if (affiliateFilter !== 'ALL') {
+      const affiliate = affiliates.find((a) => a.id === affiliateFilter);
+      list.push({
+        key: 'affiliate',
+        label: 'Affiliate',
+        value: affiliate?.name ?? affiliateFilter,
+        onRemove: () => setAffiliateFilter('ALL'),
+      });
+    }
     return list;
-  }, [statusFilter, pharmacyFilter, treatmentFilter, stateFilter, pharmacies, treatments]);
+  }, [statusFilter, pharmacyFilter, treatmentFilter, stateFilter, affiliateFilter, pharmacies, treatments, affiliates]);
 
   const clearAll = () => {
     setSearch('');
@@ -128,6 +159,7 @@ export const OrdersPage: React.FC = () => {
     setPharmacyFilter('ALL');
     setTreatmentFilter('ALL');
     setStateFilter('ALL');
+    setAffiliateFilter('ALL');
   };
 
   const columns: ColumnDef<Order>[] = [
@@ -140,6 +172,20 @@ export const OrdersPage: React.FC = () => {
         <span className="font-mono text-xs font-semibold text-[#F5A623] whitespace-nowrap">
           {o.orderNumber || o.id}
         </span>
+      ),
+    },
+    {
+      key: 'affiliate',
+      header: 'Affiliate',
+      sortable: true,
+      sortValue: (o) => o.affiliateName || '',
+      render: (o) => (
+        <div>
+          <div className="text-sm font-medium text-[var(--text)] whitespace-nowrap">
+            {o.affiliateName || '—'}
+          </div>
+          <div className="text-xs text-[var(--muted)]">Markup commission</div>
+        </div>
       ),
     },
     {
@@ -191,6 +237,23 @@ export const OrdersPage: React.FC = () => {
       ),
     },
     {
+      key: 'commission',
+      header: 'Affiliate commission',
+      align: 'right',
+      sortable: true,
+      sortValue: (o) => Number(o.commission || 0),
+      render: (o) => (
+        <div>
+          <div className="font-semibold tabular-nums text-[#F5A623]">
+            {formatCurrency(Number(o.commission || 0))}
+          </div>
+          <div className="text-[11px] text-[var(--muted)]">
+            Base {formatCurrency(Number(o.baseAmount || 0))}
+          </div>
+        </div>
+      ),
+    },
+    {
       key: 'status',
       header: 'Pipeline Status',
       sortable: true,
@@ -234,10 +297,10 @@ export const OrdersPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
-            Order Management
+            Product orders
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Storefront checkouts, PayPal captures, and fulfillment status.
+            Storefront product orders, the affiliate that received them, and the markup commission due.
           </p>
         </div>
       </div>
@@ -246,11 +309,30 @@ export const OrdersPage: React.FC = () => {
         <p className="text-sm text-[var(--danger,#D64545)]">{error}</p>
       )}
 
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <Card padding="sm" className="!p-4">
+          <div className="text-xs text-[var(--muted)]">Orders</div>
+          <div className="mt-1 text-xl font-semibold tracking-tight tabular-nums">{summary.orders}</div>
+        </Card>
+        <Card padding="sm" className="!p-4">
+          <div className="text-xs text-[var(--muted)]">Paid product sales</div>
+          <div className="mt-1 text-xl font-semibold tracking-tight tabular-nums">
+            {formatCurrency(summary.sales)}
+          </div>
+        </Card>
+        <Card padding="sm" className="!p-4">
+          <div className="text-xs text-[var(--muted)]">Affiliate commission</div>
+          <div className="mt-1 text-xl font-semibold tracking-tight tabular-nums text-[#F5A623]">
+            {formatCurrency(summary.commission)}
+          </div>
+        </Card>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search order ID, patient, treatment, or pharmacy..."
+          placeholder="Search order, patient, product, affiliate, or pharmacy..."
           className="w-full sm:w-72"
         />
         <Select
@@ -306,6 +388,20 @@ export const OrdersPage: React.FC = () => {
           {states.map((s) => (
             <option key={s} value={s}>
               {s}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Filter by affiliate"
+          value={affiliateFilter}
+          onChange={(e) => setAffiliateFilter(e.target.value)}
+          size="md"
+          className="w-full sm:w-auto sm:min-w-[180px]"
+        >
+          <option value="ALL">All affiliates</option>
+          {affiliates.map((affiliate) => (
+            <option key={affiliate.id} value={affiliate.id}>
+              {affiliate.name}
             </option>
           ))}
         </Select>

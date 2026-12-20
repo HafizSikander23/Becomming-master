@@ -241,26 +241,32 @@ export const AffiliateStorefrontPage: React.FC = () => {
             Production opens on the affiliate domain: {productionHost || 'set a custom domain'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            leftIcon={<Copy className="w-4 h-4" />}
-            onClick={async () => {
-              await navigator.clipboard.writeText(liveUrl);
-              addToast({ title: 'Link copied', variant: 'success' });
-            }}
-          >
-            Copy link
-          </Button>
-          <a
-            href={liveUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--elevated)]"
-          >
-            Open shop <ExternalLink className="w-4 h-4" />
-          </a>
-        </div>
+        {partner?.status === 'Active' && partner.setupFeePaid !== false ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              leftIcon={<Copy className="w-4 h-4" />}
+              onClick={async () => {
+                await navigator.clipboard.writeText(liveUrl);
+                addToast({ title: 'Link copied', variant: 'success' });
+              }}
+            >
+              Copy link
+            </Button>
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--elevated)]"
+            >
+              Open shop <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+        ) : (
+          <p className="text-xs text-[var(--muted)]">
+            The storefront opens after the setup fee is paid and admin approval.
+          </p>
+        )}
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -441,11 +447,12 @@ export const AffiliateStorefrontPage: React.FC = () => {
             <div>
               <div className="text-sm font-medium">Publish storefront</div>
               <div className="text-xs text-[var(--muted)]">
-                Draft shops stay hidden from patients. Preview still works for you.
+                The shop can go live after the setup fee is paid and admin approval.
               </div>
             </div>
             <Toggle
               checked={form.isPublished}
+              disabled={partner?.status !== 'Active' || partner.setupFeePaid === false}
               onChange={(v) => setField('isPublished', v)}
             />
           </div>

@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { SessionBootstrap } from './components/SessionBootstrap';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { LoginPage } from './pages/auth/LoginPage';
+import { AffiliateSignupPage } from './pages/auth/AffiliateSignupPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { LandingPage } from './pages/LandingPage';
@@ -43,6 +44,7 @@ export default function App() {
             {/* Public marketing site */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/affiliate/signup" element={<AffiliateSignupPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 

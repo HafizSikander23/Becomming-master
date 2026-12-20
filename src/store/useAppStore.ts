@@ -1330,7 +1330,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ partnersLoading: true });
     try {
-      const res = await affiliatesApi.listAffiliates({ limit: 100 });
+      const res = await affiliatesApi.listAffiliates({ limit: 500 });
       set({
         partners: res.data.map((a) => ({
           ...a,

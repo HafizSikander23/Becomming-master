@@ -189,7 +189,7 @@ export const CommandPalette: React.FC = () => {
                       // { label: 'Command Center', path: '/command-center', icon: <Activity className="w-3.5 h-3.5" /> },
                       { label: 'Patients', path: '/patients', icon: <Users className="w-3.5 h-3.5" /> },
                       { label: 'Leads Pipeline', path: '/leads', icon: <UserPlus className="w-3.5 h-3.5" /> },
-                      { label: 'Orders', path: '/orders', icon: <ShoppingBag className="w-3.5 h-3.5" /> },
+                      { label: 'Product orders', path: '/orders', icon: <ShoppingBag className="w-3.5 h-3.5" /> },
                       { label: 'Treatments', path: '/treatments', icon: <FlaskConical className="w-3.5 h-3.5" /> },
                       { label: 'Partners', path: '/partners', icon: <Handshake className="w-3.5 h-3.5" /> },
                       { label: 'Providers', path: '/providers', icon: <Stethoscope className="w-3.5 h-3.5" /> },
