@@ -85,10 +85,14 @@ export const PortalLayout: React.FC = () => {
     if (currentUser?.portal === 'affiliate' || currentUser?.role === 'affiliate') {
       navigate('/affiliate', { replace: true });
     }
+    if (currentUser?.portal === 'patient' || currentUser?.role === 'patient') {
+      navigate('/patient', { replace: true });
+    }
   }, [currentUser, navigate]);
 
   useEffect(() => {
     if (currentUser?.portal === 'affiliate' || currentUser?.role === 'affiliate') return;
+    if (currentUser?.portal === 'patient' || currentUser?.role === 'patient') return;
     if (!can('orders', 'view')) return;
     let cancelled = false;
     (async () => {

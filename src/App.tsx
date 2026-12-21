@@ -3,11 +3,14 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { PortalLayout } from './layouts/PortalLayout';
 import { AffiliateLayout } from './layouts/AffiliateLayout';
+import { PatientLayout } from './layouts/PatientLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { SessionBootstrap } from './components/SessionBootstrap';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { LoginPage } from './pages/auth/LoginPage';
 import { AffiliateSignupPage } from './pages/auth/AffiliateSignupPage';
+import { PatientSignupPage } from './pages/auth/PatientSignupPage';
+import { SignupChooserPage } from './pages/auth/SignupChooserPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { LandingPage } from './pages/LandingPage';
@@ -34,6 +37,13 @@ import { AffiliateProductsPage } from './pages/affiliate/AffiliateProductsPage';
 import { AffiliateRevenuePage } from './pages/affiliate/AffiliateRevenuePage';
 import { AffiliateSettingsPage } from './pages/affiliate/AffiliateSettingsPage';
 import { AffiliateStorefrontPage } from './pages/affiliate/AffiliateStorefrontPage';
+import { PatientDashboardPage } from './pages/patient/PatientDashboardPage';
+import { PatientProductsPage } from './pages/patient/PatientProductsPage';
+import { PatientOrdersPage } from './pages/patient/PatientOrdersPage';
+import { PatientOrderDetailPage } from './pages/patient/PatientOrderDetailPage';
+import { PatientTransactionsPage } from './pages/patient/PatientTransactionsPage';
+import { PatientSettingsPage } from './pages/patient/PatientSettingsPage';
+import { PatientCheckoutPage } from './pages/patient/PatientCheckoutPage';
 
 export default function App() {
   return (
@@ -44,7 +54,9 @@ export default function App() {
             {/* Public marketing site */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupChooserPage />} />
             <Route path="/affiliate/signup" element={<AffiliateSignupPage />} />
+            <Route path="/patient/signup" element={<PatientSignupPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -63,6 +75,24 @@ export default function App() {
               <Route path="revenue" element={<AffiliateRevenuePage />} />
               <Route path="settings" element={<AffiliateSettingsPage />} />
               <Route path="storefront" element={<AffiliateStorefrontPage />} />
+            </Route>
+
+            {/* Patient portal */}
+            <Route
+              path="/patient"
+              element={
+                <ProtectedRoute>
+                  <PatientLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<PatientDashboardPage />} />
+              <Route path="products" element={<PatientProductsPage />} />
+              <Route path="checkout" element={<PatientCheckoutPage />} />
+              <Route path="orders" element={<PatientOrdersPage />} />
+              <Route path="orders/:id" element={<PatientOrderDetailPage />} />
+              <Route path="transactions" element={<PatientTransactionsPage />} />
+              <Route path="settings" element={<PatientSettingsPage />} />
             </Route>
 
             {/* Protected Nested Master Admin Portal */}

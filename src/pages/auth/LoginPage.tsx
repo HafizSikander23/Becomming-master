@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { AuthShell, authInputClass } from '../../components/auth/AuthShell';
+import { AuthChoice } from '../../components/auth/AuthChoice';
 import { Button } from '../../components/ui/Button';
 import { useAppStore } from '../../store/useAppStore';
 import { DEMO_USERS } from '../../data/mockData';
 import type { RoleId } from '../../types';
+import {
+  handoffPatientToStorefront,
+  isStorefrontCheckoutReturn,
+  readReturnParam,
+} from '../../utils/patientReturn';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { returnUrl } = readReturnParam(location.search);
   const login = useAppStore((s) => s.login);
   const loginAsRole = useAppStore((s) => s.loginAsRole);
 
@@ -38,7 +46,13 @@ export const LoginPage: React.FC = () => {
         setError(res.error || 'Authentication failed.');
       } else {
         const portal = useAppStore.getState().currentUser?.portal;
-        navigate(portal === 'affiliate' ? '/affiliate' : '/dashboard', { replace: true });
+        if (portal === 'patient' && isStorefrontCheckoutReturn(returnUrl) && handoffPatientToStorefront(returnUrl)) {
+          return;
+        }
+        navigate(
+          portal === 'affiliate' ? '/affiliate' : portal === 'patient' ? '/patient' : '/dashboard',
+          { replace: true }
+        );
       }
     } finally {
       setLoading(false);
@@ -53,12 +67,13 @@ export const LoginPage: React.FC = () => {
   return (
     <AuthShell
       title="Welcome back."
-      description="Sign in to manage the catalog, review partners, or open your affiliate storefront."
+      description="Sign in to your patient account, affiliate storefront, or Becoming admin portal."
+      footer="Patients, affiliates, and admin use this same sign-in."
       aside={
         <ul className="space-y-3 pt-2 text-sm text-[#D8D2C8]">
           <li className="flex gap-3">
             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5A623]" />
-            Admin sets the base price and approves new partners.
+            Patients buy treatments and follow every order.
           </li>
           <li className="flex gap-3">
             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5A623]" />
@@ -66,7 +81,7 @@ export const LoginPage: React.FC = () => {
           </li>
           <li className="flex gap-3">
             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5A623]" />
-            Intake, physicians, and pharmacy stay with Becoming.
+            Admin reviews partners and the catalog.
           </li>
         </ul>
       }
@@ -80,7 +95,10 @@ export const LoginPage: React.FC = () => {
             Sign in
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            Use the email on your Becoming account.
+            Use the email on your Becoming account.{' '}
+            <Link to={`/signup${location.search}`} className="font-medium text-[#B8741A] hover:underline">
+              Create an account
+            </Link>
           </p>
         </div>
 
@@ -105,7 +123,7 @@ export const LoginPage: React.FC = () => {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
+              placeholder="you@email.com"
               className={authInputClass}
             />
           </div>
@@ -155,18 +173,7 @@ export const LoginPage: React.FC = () => {
           </Button>
         </form>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4">
-          <p className="text-sm text-[var(--text)]">Want your own storefront?</p>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Create an affiliate account, pay the setup fee, and wait for admin approval.
-          </p>
-          <Link
-            to="/affiliate/signup"
-            className="mt-3 inline-flex text-sm font-medium text-[#B8741A] hover:underline"
-          >
-            Create an affiliate account
-          </Link>
-        </div>
+        <AuthChoice patientTo={`/patient/signup${location.search}`} />
 
         <details className="rounded-2xl border border-[var(--border)] bg-[var(--elevated)]/60 px-4 py-3">
           <summary className="cursor-pointer text-sm font-medium text-[var(--muted)]">

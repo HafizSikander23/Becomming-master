@@ -47,7 +47,8 @@ export const AffiliateLayout: React.FC = () => {
     const isAffiliate =
       currentUser.portal === 'affiliate' || currentUser.role === 'affiliate';
     if (!isAffiliate) {
-      navigate('/dashboard', { replace: true });
+      const isPatient = currentUser.portal === 'patient' || currentUser.role === 'patient';
+      navigate(isPatient ? '/patient' : '/dashboard', { replace: true });
     }
   }, [currentUser, navigate]);
 

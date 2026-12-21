@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { AuthShell, authInputClass } from '../../components/auth/AuthShell';
+import { AuthRoleSwitch } from '../../components/auth/AuthChoice';
 import { SetupFeeCheckout } from '../../components/affiliate/SetupFeeCheckout';
 import { Button } from '../../components/ui/Button';
 import { US_STATES } from '../../data/mockData';
@@ -120,12 +121,13 @@ export const AffiliateSignupPage: React.FC = () => {
     >
       {!created ? (
         <div className="space-y-6">
+          <AuthRoleSwitch active="affiliate" patientTo="/patient/signup" />
           <div>
             <h2
               className="text-[2.15rem] leading-none text-[var(--text)]"
               style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontWeight: 400 }}
             >
-              Create an account
+              Create an affiliate account
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
               {feesReady

@@ -14,6 +14,8 @@ export function mapApiUserToAccount(user: ApiAuthUser): UserAccount {
     avatarInitials: getInitials(user.fullName),
     lastLogin: new Date().toISOString(),
     roleCode: user.roleCode,
-    portal: (user.portal as PortalId) || (role === 'affiliate' ? 'affiliate' : 'admin'),
+    portal:
+      (user.portal as PortalId) ||
+      (role === 'affiliate' ? 'affiliate' : role === 'patient' ? 'patient' : 'admin'),
   };
 }

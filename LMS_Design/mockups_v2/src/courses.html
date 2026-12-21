@@ -1,0 +1,84 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>My Courses</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.cc { padding: 0; overflow: hidden; }
+.cover { height: 128px; position: relative; padding: 20px 22px; color: #fff; background: linear-gradient(130deg, var(--c) 0%, var(--c2) 100%); overflow: hidden; }
+.cover::after { content: ''; position: absolute; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.12); right: -40px; top: -70px; }
+.cover .ci { width: 60px; height: 60px; border-radius: 17px; background: rgba(255,255,255,.22); display: grid; place-items: center; }
+.cover .tag { position: absolute; right: 20px; bottom: 18px; background: rgba(255,255,255,.95); color: var(--c); font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 999px; display: flex; gap: 6px; align-items: center; z-index: 1; }
+.cbody { padding: 20px 22px 22px; }
+.cbody h4 { font-size: 20px; font-weight: 800; }
+.teacher { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14.5px; margin: 6px 0 14px; }
+.teacher .av { width: 26px; height: 26px; border-radius: 8px; background: var(--cs); color: var(--c); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.facts { display: flex; gap: 16px; font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+.facts span { display: flex; align-items: center; gap: 6px; }
+.facts i { color: var(--c); }
+.prow { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+.prow b { color: var(--c); }
+.cfoot { display: flex; gap: 10px; margin-top: 18px; }
+.cfoot .btn { flex: 1; justify-content: center; }
+.btn-c { background: var(--c); color: #fff; box-shadow: 0 6px 14px -6px var(--c); }
+</style></head>
+<body>
+<aside id="sidebar"></aside>
+<main>
+  <header id="topbar"></header>
+  <section class="content">
+    <div class="page-head">
+      <div>
+        <h1><span class="title-ico" style="--c:var(--blue);--cs:var(--blue-soft)"><i data-i="book" data-s="28"></i></span> My Courses</h1>
+        <p>6 courses this semester · pick one to watch lectures and download notes</p>
+      </div>
+      <div class="tabs">
+        <span class="tab on"><i data-i="layers" data-s="16"></i> All <span class="n">6</span></span>
+        <span class="tab"><i data-i="play" data-s="16"></i> In progress <span class="n">5</span></span>
+        <span class="tab"><i data-i="check" data-s="16"></i> Completed <span class="n">1</span></span>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="ico-tile"><i data-i="bulb" data-s="20"></i></span>
+      <span><b>Tip:</b> Press <b>Continue</b> to jump straight to the lecture you stopped at. The coloured bar shows how much of the course you have finished.</span>
+    </div>
+
+    <div class="cgrid" id="grid"></div>
+  </section>
+</main>
+<script src="icons.js"></script><script src="layout.js"></script>
+<script>
+const courses = [
+  ['Web Development', 'Dr. Sara Ahmed', 'SA', 'code', 'indigo', '#8b7bff', 72, 24, 12, 'New lecture'],
+  ['Database Systems', 'Prof. Usman Ali', 'UA', 'database', 'blue', '#38c6f4', 45, 20, 8, '1 task due'],
+  ['UI/UX Design', 'Ms. Hina Raza', 'HR', 'palette', 'pink', '#f78fbd', 88, 18, 6, 'Almost done'],
+  ['Data Structures', 'Dr. Bilal Shah', 'BS', 'network', 'green', '#4fd8a0', 30, 26, 10, 'Live today'],
+  ['Software Engineering', 'Dr. Ayesha Noor', 'AN', 'wrench', 'orange', '#fbbf40', 60, 22, 9, '1 task due'],
+  ['Computer Networks', 'Prof. Kamran Iqbal', 'KI', 'globe', 'violet', '#c49bff', 15, 24, 7, 'Just started'],
+];
+const tagIcon = { 'New lecture': 'star', '1 task due': 'clock', 'Almost done': 'award', 'Live today': 'play', 'Just started': 'sparkle' };
+document.getElementById('grid').innerHTML = courses.map(([t, tch, ini, ic, col, c2, p, lec, files, tag]) => `
+  <div class="card cc" style="--c:var(--${col});--cs:var(--${col}-soft);--c2:${c2}">
+    <div class="cover">
+      <div class="ci"><i data-i="${ic}" data-s="30"></i></div>
+      <span class="tag"><i data-i="${tagIcon[tag]}" data-s="13" data-w="2.5"></i> ${tag}</span>
+    </div>
+    <div class="cbody">
+      <h4>${t}</h4>
+      <div class="teacher"><span class="av">${ini}</span> ${tch}</div>
+      <div class="facts">
+        <span><i data-i="play" data-s="15"></i> ${lec} lectures</span>
+        <span><i data-i="file" data-s="15"></i> ${files} notes</span>
+        <span><i data-i="clock" data-s="15"></i> 3 cr. hrs</span>
+      </div>
+      <div class="prow"><span>Your progress</span><b>${p}%</b></div>
+      <div class="bar"><span style="width:${p}%"></span></div>
+      <div class="cfoot">
+        <button class="btn btn-c"><i data-i="play" data-s="15"></i> Continue</button>
+        <button class="btn btn-ghost"><i data-i="file" data-s="15"></i> Notes</button>
+      </div>
+    </div>
+  </div>`).join('');
+renderLayout('courses'); renderIcons();
+</script>
+</body></html>

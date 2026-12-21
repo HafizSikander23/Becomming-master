@@ -29,6 +29,7 @@ const KNOWN_ROLES: RoleId[] = [
   'support_agent',
   'pharmacy_manager',
   'affiliate',
+  'patient',
 ];
 
 export function mapApiRole(roleCode: string): RoleId {

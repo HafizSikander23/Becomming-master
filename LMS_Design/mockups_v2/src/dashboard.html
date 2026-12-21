@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.hero { border-radius: 24px; padding: 28px 32px; color: #fff; background: linear-gradient(120deg, #5046e5 0%, #7b4be8 55%, #e63d8a 130%); display: flex; align-items: center; gap: 24px; position: relative; overflow: hidden; }
+.hero::before { content: ''; position: absolute; width: 320px; height: 320px; border-radius: 50%; background: rgba(255,255,255,.08); right: 160px; top: -170px; }
+.hero::after { content: ''; position: absolute; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); right: -40px; bottom: -110px; }
+.hero .big { width: 76px; height: 76px; border-radius: 20px; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+.hero .lbl { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; opacity: .8; display: flex; align-items: center; gap: 6px; }
+.hero h2 { font-size: 27px; font-weight: 800; margin: 6px 0 6px; }
+.hero .meta { display: flex; gap: 18px; font-size: 15px; opacity: .92; }
+.hero .meta span { display: flex; align-items: center; gap: 6px; }
+.hero .acts { margin-left: auto; display: flex; gap: 12px; z-index: 1; }
+.btn-glass { background: rgba(255,255,255,.16); color: #fff; border: 1.5px solid rgba(255,255,255,.35); }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.stat { display: flex; gap: 18px; align-items: center; padding: 22px 24px; }
+.stat .ico-tile { width: 62px; height: 62px; border-radius: 18px; }
+.stat .num { font-size: 32px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+.stat .lab { color: var(--muted); font-size: 15px; font-weight: 500; }
+.stat .hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; margin-top: 6px; color: var(--c); }
+
+.grid2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+.course { display: flex; align-items: center; gap: 18px; padding: 16px 0; border-top: 1px solid var(--line); }
+.course:first-of-type { border-top: 0; padding-top: 4px; }
+.course .ico-tile { width: 58px; height: 58px; border-radius: 16px; background: var(--c); color: #fff; box-shadow: 0 8px 16px -8px var(--c); }
+.course .info { flex: 1; }
+.course .info b { font-size: 17px; }
+.course .info small { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; margin: 3px 0 10px; }
+.course .pct { font-weight: 800; font-size: 16px; width: 52px; text-align: right; color: var(--c); }
+
+.dl { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.dl:first-of-type { border-top: 0; padding-top: 4px; }
+.dl .date { width: 56px; height: 60px; border-radius: 14px; background: var(--cs); color: var(--c); display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }
+.dl .date small { font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+.dl .date b { font-size: 22px; line-height: 1; }
+.dl .info { flex: 1; }
+.dl .info b { font-size: 16px; display: block; }
+.dl .info small { color: var(--muted); font-size: 13.5px; }
+.qa-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.qa { border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 3px; }
+.qa .ico-tile { width: 44px; height: 44px; border-radius: 12px; margin-bottom: 10px; }
+.qa b { font-size: 15.5px; }
+.qa small { font-size: 13px; color: var(--muted); }
+.announce { margin-top: 14px; display: flex; gap: 14px; padding: 16px; border-radius: 16px; background: var(--pink-soft); }
+.announce .ico-tile { width: 42px; height: 42px; border-radius: 12px; background: var(--pink); color: #fff; }
+.announce b { font-size: 15px; color: #a3195a; }
+.announce p { font-size: 14px; color: #6d2546; margin-top: 3px; line-height: 1.4; }
+</style></head>
+<body>
+<aside id="sidebar"></aside>
+<main>
+  <header id="topbar"></header>
+  <section class="content">
+    <div class="page-head">
+      <div>
+        <h1>Good morning, Ali <span style="color:var(--yellow)"><i data-i="sparkle" data-s="30"></i></span></h1>
+        <p>You have <b style="color:var(--orange)">2 assignments</b> due this week. You're doing great — keep going!</p>
+      </div>
+      <span class="chip" style="--c:var(--indigo);--cs:#fff;border:1px solid var(--line);padding:11px 16px"><i data-i="calendar" data-s="17"></i> Monday, 30 Nov 2026</span>
+    </div>
+
+    <div class="hero">
+      <div class="big"><i data-i="target" data-s="38"></i></div>
+      <div style="z-index:1">
+        <div class="lbl"><i data-i="star" data-s="14"></i> YOUR NEXT STEP</div>
+        <h2>Submit “HTML &amp; CSS Portfolio Page”</h2>
+        <div class="meta">
+          <span><i data-i="code" data-s="16"></i> Web Development</span>
+          <span><i data-i="clock" data-s="16"></i> Due Wed, Dec 2 · in 2 days</span>
+          <span><i data-i="file" data-s="16"></i> Upload 1 file (.zip)</span>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn btn-glass btn-lg"><i data-i="eye" data-s="18"></i> See details</button>
+        <button class="btn btn-white btn-lg"><i data-i="upload" data-s="18"></i> Start now</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat" style="--c:var(--blue);--cs:var(--blue-soft)">
+        <div class="ico-tile"><i data-i="book" data-s="30"></i></div>
+        <div><div class="num">6</div><div class="lab">Enrolled courses</div><div class="hint"><i data-i="checkSmall" data-s="14" data-w="3"></i> All active</div></div>
+      </div>
+      <div class="card stat" style="--c:var(--orange);--cs:var(--orange-soft)">
+        <div class="ico-tile"><i data-i="clipboard" data-s="30"></i></div>
+        <div><div class="num">3</div><div class="lab">Due this week</div><div class="hint"><i data-i="alert" data-s="14" data-w="2.5"></i> 1 due very soon</div></div>
+      </div>
+      <div class="card stat" style="--c:var(--green);--cs:var(--green-soft)">
+        <div class="ico-tile"><i data-i="award" data-s="30"></i></div>
+        <div><div class="num">3.45 <span style="font-size:16px;color:var(--faint);font-weight:600">/ 4.0</span></div><div class="lab">Current GPA</div><div class="hint"><i data-i="trend" data-s="14" data-w="2.5"></i> Up 0.12 this term</div></div>
+      </div>
+      <div class="card stat" style="--c:var(--pink);--cs:var(--pink-soft)">
+        <div class="ico-tile"><i data-i="user" data-s="30"></i></div>
+        <div><div class="num">92%</div><div class="lab">Attendance</div><div class="hint"><i data-i="star" data-s="14" data-w="2.5"></i> Excellent!</div></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="mini" style="--c:var(--indigo);--cs:var(--indigo-soft)"><i data-i="play" data-s="16"></i></span> Continue learning</h3>
+          <span class="link">View all courses <i data-i="arrow" data-s="16"></i></span>
+        </div>
+        <div class="course" style="--c:var(--indigo)">
+          <div class="ico-tile"><i data-i="code" data-s="28"></i></div>
+          <div class="info"><b>Web Development</b><small><i data-i="play" data-s="13"></i> Next: Lecture 8 — Flexbox basics · Dr. Sara Ahmed</small><div class="bar"><span style="width:72%"></span></div></div>
+          <div class="pct">72%</div>
+          <button class="btn btn-primary"><i data-i="play" data-s="15"></i> Resume</button>
+        </div>
+        <div class="course" style="--c:var(--blue)">
+          <div class="ico-tile"><i data-i="database" data-s="28"></i></div>
+          <div class="info"><b>Database Systems</b><small><i data-i="play" data-s="13"></i> Next: Lecture 6 — SQL joins · Prof. Usman Ali</small><div class="bar"><span style="width:45%"></span></div></div>
+          <div class="pct">45%</div>
+          <button class="btn btn-primary" style="background:var(--blue);box-shadow:0 6px 14px -6px var(--blue)"><i data-i="play" data-s="15"></i> Resume</button>
+        </div>
+        <div class="course" style="--c:var(--pink)">
+          <div class="ico-tile"><i data-i="palette" data-s="28"></i></div>
+          <div class="info"><b>UI/UX Design</b><small><i data-i="play" data-s="13"></i> Next: Lecture 10 — Colour &amp; contrast · Ms. Hina Raza</small><div class="bar"><span style="width:88%"></span></div></div>
+          <div class="pct">88%</div>
+          <button class="btn btn-primary" style="background:var(--pink);box-shadow:0 6px 14px -6px var(--pink)"><i data-i="play" data-s="15"></i> Resume</button>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--faint);letter-spacing:1.2px;margin:18px 0 12px">QUICK ACTIONS</div>
+        <div class="qa-row">
+          <div class="qa" style="--c:var(--green);--cs:var(--green-soft)"><span class="ico-tile"><i data-i="play" data-s="22"></i></span><b>Join live class</b><small>Starts at 11:00 AM</small></div>
+          <div class="qa" style="--c:var(--violet);--cs:var(--violet-soft)"><span class="ico-tile"><i data-i="send" data-s="22"></i></span><b>Ask a teacher</b><small>Get help fast</small></div>
+          <div class="qa" style="--c:var(--blue);--cs:var(--blue-soft)"><span class="ico-tile"><i data-i="file" data-s="22"></i></span><b>Lecture notes</b><small>Download PDFs</small></div>
+          <div class="qa" style="--c:var(--orange);--cs:var(--orange-soft)"><span class="ico-tile"><i data-i="calendar" data-s="22"></i></span><b>Timetable</b><small>This week's classes</small></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="mini" style="--c:var(--orange);--cs:var(--orange-soft)"><i data-i="clock" data-s="16"></i></span> Upcoming deadlines</h3>
+          <span class="link">See all <i data-i="arrow" data-s="16"></i></span>
+        </div>
+        <div class="dl" style="--c:var(--red);--cs:var(--red-soft)">
+          <div class="date"><small>DEC</small><b>2</b></div>
+          <div class="info"><b>HTML &amp; CSS Portfolio Page</b><small>Web Development</small></div>
+          <span class="chip"><i data-i="alert" data-s="14" data-w="2.5"></i> In 2 days</span>
+        </div>
+        <div class="dl" style="--c:var(--orange);--cs:var(--orange-soft)">
+          <div class="date"><small>DEC</small><b>5</b></div>
+          <div class="info"><b>ER Diagram for Library DB</b><small>Database Systems</small></div>
+          <span class="chip"><i data-i="clock" data-s="14" data-w="2.5"></i> In 5 days</span>
+        </div>
+        <div class="dl" style="--c:var(--blue);--cs:var(--blue-soft)">
+          <div class="date"><small>DEC</small><b>9</b></div>
+          <div class="info"><b>Wireframe a Mobile App</b><small>UI/UX Design</small></div>
+          <span class="chip"><i data-i="list" data-s="14" data-w="2.5"></i> To do</span>
+        </div>
+        <div class="announce">
+          <div class="ico-tile"><i data-i="megaphone" data-s="20"></i></div>
+          <div><b>Announcement</b><p>Mid-term results are now published. Open <b style="color:#a3195a">Grades</b> to see them.</p></div>
+        </div>
+        <div style="margin-top:14px;padding:16px;border-radius:16px;background:var(--green-soft);--c:var(--green)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <b style="font-size:15px;color:#0b7a4f;display:flex;align-items:center;gap:8px"><i data-i="check" data-s="18"></i> Weekly goal</b>
+            <span style="font-weight:800;color:var(--green)">4 / 7 tasks</span>
+          </div>
+          <div class="bar" style="background:#fff"><span style="width:57%"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="icons.js"></script><script src="layout.js"></script>
+<script>renderLayout('dashboard'); renderIcons();</script>
+</body></html>

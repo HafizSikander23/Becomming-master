@@ -3,7 +3,8 @@ export type RoleId =
   | 'ops_admin'
   | 'support_agent'
   | 'pharmacy_manager'
-  | 'affiliate';
+  | 'affiliate'
+  | 'patient';
 
 export type PortalId = 'admin' | 'doctor' | 'patient' | 'affiliate' | 'pharmacy';
 

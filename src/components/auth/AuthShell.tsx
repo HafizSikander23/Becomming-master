@@ -15,7 +15,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
   title,
   description,
   aside,
-  footer = 'Admin and affiliate accounts use the same sign-in.',
+  footer = 'Patients, affiliates, and admin use this same sign-in.',
   wide = false,
   children,
 }) => {

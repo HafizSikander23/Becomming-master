@@ -398,6 +398,7 @@ export const LandingPage: React.FC = () => {
           </ul>
           <div className="nav-right">
             <Link className="login" to="/login">Log in</Link>
+            <Link className="login signup" to="/signup">Create account</Link>
             <button className="btn btn-dark btn-sm" onClick={() => openQuiz()}>Get started</button>
             <button className="burger" onClick={() => setDrawer(true)} aria-label="Open menu">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 7h18M3 12h18M3 17h18" /></svg>
@@ -418,6 +419,8 @@ export const LandingPage: React.FC = () => {
         <div className="foot">
           <button className="btn btn-dark" onClick={() => openQuiz()}>Get started</button>
           <Link className="btn btn-line" to="/login">Log in</Link>
+          <Link className="btn btn-line" to="/patient/signup">Patient signup</Link>
+          <Link className="btn btn-line" to="/affiliate/signup">Affiliate signup</Link>
         </div>
       </div>
 
@@ -895,7 +898,7 @@ export const LandingPage: React.FC = () => {
               <li><a href="#founders">Founders</a></li><li><a href="#community">The Community</a></li><li><a href="#guides">Health guides</a></li><li><a href="#how">How it works</a></li>
             </ul></div>
             <div><h5>Support</h5><ul>
-              <li><a href="mailto:admin@becomingwelltoday.com">Contact us</a></li><li><a href="#faq">FAQ</a></li><li><a href={`${SITE}/legal/refunds`}>Returns &amp; refunds</a></li><li><Link to="/login">Client login</Link></li><li><Link to="/affiliate/signup">Affiliate signup</Link></li>
+              <li><a href="mailto:admin@becomingwelltoday.com">Contact us</a></li><li><a href="#faq">FAQ</a></li><li><a href={`${SITE}/legal/refunds`}>Returns &amp; refunds</a></li><li><Link to="/login">Client login</Link></li><li><Link to="/signup">Create account</Link></li><li><Link to="/patient/signup">Patient signup</Link></li><li><Link to="/affiliate/signup">Affiliate signup</Link></li>
             </ul></div>
             <div><h5>Legal</h5><ul>
               <li><a href={`${SITE}/legal/terms`}>Terms</a></li><li><a href={`${SITE}/legal/privacy`}>Privacy</a></li><li><a href={`${SITE}/legal/telehealth-consent`}>Telehealth consent</a></li>

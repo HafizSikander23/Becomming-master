@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>My Grades</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.top3 { display: grid; grid-template-columns: 1fr 1.9fr 1fr; gap: 22px; }
+.gpa { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ring { position: relative; width: 170px; height: 170px; margin: 4px 0 14px; }
+.ring .val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .val b { font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+.ring .val small { color: var(--muted); font-size: 14px; font-weight: 600; }
+.gpa .chip { margin-top: 4px; }
+.gpa p { color: var(--muted); font-size: 14px; margin-top: 10px; }
+
+.chart { display: flex; align-items: flex-end; gap: 22px; height: 200px; padding: 0 6px; border-bottom: 2px solid var(--line); }
+.col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.col .v { font-weight: 800; font-size: 15px; color: var(--c); margin-bottom: 6px; }
+.col .b { width: 100%; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--c2), var(--c)); }
+.xl { display: flex; gap: 22px; padding: 12px 6px 0; }
+.xl div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.xl .ico-tile { width: 32px; height: 32px; border-radius: 9px; }
+
+.legend .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.legend .row:first-of-type { border-top: 0; }
+.legend .g { width: 44px; height: 36px; border-radius: 10px; background: var(--cs); color: var(--c); font-weight: 800; display: grid; place-items: center; font-size: 16px; }
+.legend b { font-size: 15px; display: block; }
+.legend small { color: var(--muted); font-size: 13px; }
+
+.tbl { padding: 22px 12px 8px; }
+.tbl .ico-tile { width: 46px; height: 46px; border-radius: 13px; background: var(--c); color: #fff; }
+.sc { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.sc .bar { width: 90px; height: 8px; }
+.letter { width: 52px; height: 40px; border-radius: 12px; background: var(--cs); color: var(--c); font-weight: 800; font-size: 17px; display: inline-grid; place-items: center; }
+.fin { display: flex; align-items: center; gap: 12px; }
+.fin small { font-size: 13.5px; color: var(--c); font-weight: 700; display: flex; align-items: center; gap: 5px; }
+</style></head>
+<body>
+<aside id="sidebar"></aside>
+<main>
+  <header id="topbar"></header>
+  <section class="content">
+    <div class="page-head">
+      <div>
+        <h1><span class="title-ico" style="--c:var(--green);--cs:var(--green-soft)"><i data-i="chart" data-s="28"></i></span> My Grades</h1>
+        <p>Fall Semester 2026 · your marks from every course in one place</p>
+      </div>
+      <div style="display:flex;gap:12px">
+        <span class="chip" style="--c:var(--indigo);--cs:#fff;border:1px solid var(--line);padding:12px 16px"><i data-i="calendar" data-s="16"></i> Fall 2026</span>
+        <button class="btn btn-primary"><i data-i="upload" data-s="17" style="transform:rotate(180deg)"></i> Download report</button>
+      </div>
+    </div>
+
+    <div class="top3">
+      <div class="card gpa">
+        <div class="card-head" style="width:100%;margin-bottom:6px"><h3><span class="mini" style="--c:var(--green);--cs:var(--green-soft)"><i data-i="cap" data-s="17"></i></span> Current GPA</h3></div>
+        <div class="ring">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <defs><linearGradient id="gg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#12a46b"/><stop offset="1" stop-color="#4fd8a0"/></linearGradient></defs>
+            <circle cx="85" cy="85" r="70" fill="none" stroke="#eef0f6" stroke-width="16"/>
+            <circle cx="85" cy="85" r="70" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${0}" id="arc" transform="rotate(-90 85 85)"/>
+          </svg>
+          <div class="val"><b>3.45</b><small>out of 4.0</small></div>
+        </div>
+        <span class="chip" style="--c:var(--green);--cs:var(--green-soft)"><i data-i="check" data-s="15" data-w="2.5"></i> Good standing</span>
+        <p><span style="color:var(--green);font-weight:700">▲ 0.12</span> higher than last semester</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3><span class="mini" style="--c:var(--indigo);--cs:var(--indigo-soft)"><i data-i="trend" data-s="17"></i></span> Performance by course</h3><span class="chip" style="--c:var(--muted);--cs:var(--bg)">Overall score %</span></div>
+        <div class="chart" id="chart"></div>
+        <div class="xl" id="xl"></div>
+      </div>
+
+      <div class="card legend">
+        <div class="card-head" style="margin-bottom:8px"><h3><span class="mini" style="--c:var(--yellow);--cs:var(--yellow-soft)"><i data-i="bulb" data-s="17"></i></span> What grades mean</h3></div>
+        <div class="row" style="--c:var(--green);--cs:var(--green-soft)"><span class="g">A</span><div><b>Excellent</b><small>90% and above</small></div></div>
+        <div class="row" style="--c:var(--blue);--cs:var(--blue-soft)"><span class="g">B</span><div><b>Good</b><small>80% – 89%</small></div></div>
+        <div class="row" style="--c:var(--orange);--cs:var(--orange-soft)"><span class="g">C</span><div><b>Okay — can improve</b><small>70% – 79%</small></div></div>
+        <div class="row" style="--c:var(--red);--cs:var(--red-soft)"><span class="g">D</span><div><b>Needs help</b><small>Below 70% · talk to your teacher</small></div></div>
+      </div>
+    </div>
+
+    <div class="card tbl">
+      <table>
+        <thead><tr><th>Course</th><th>Assignments</th><th>Quizzes</th><th>Mid-term</th><th>Final grade</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="icons.js"></script><script src="layout.js"></script>
+<script>
+// GPA ring: 3.45 / 4.0
+const C = 2 * Math.PI * 70;
+const arc = document.getElementById('arc');
+arc.setAttribute('stroke-dasharray', `${C * 3.45 / 4} ${C}`);
+
+const data = [
+  ['Web Development', 'Web', 'Dr. Sara Ahmed', 'code', 'indigo', '#8b7bff', 90, 85, 88, 88, 'A-'],
+  ['Database Systems', 'Database', 'Prof. Usman Ali', 'database', 'blue', '#38c6f4', 78, 82, 75, 78, 'B'],
+  ['UI/UX Design', 'UI/UX', 'Ms. Hina Raza', 'palette', 'pink', '#f78fbd', 95, 92, 94, 94, 'A'],
+  ['Data Structures', 'Data Str.', 'Dr. Bilal Shah', 'network', 'green', '#4fd8a0', 70, 74, 68, 71, 'C+'],
+  ['Software Engineering', 'Software', 'Dr. Ayesha Noor', 'wrench', 'orange', '#fbbf40', 92, 88, 90, 90, 'A-'],
+];
+document.getElementById('chart').innerHTML = data.map(d => `
+  <div class="col" style="--c:var(--${d[4]});--c2:${d[5]}"><span class="v">${d[9]}%</span><div class="b" style="height:${(d[9] - 40) / 60 * 82}%"></div></div>`).join('');
+document.getElementById('xl').innerHTML = data.map(d => `
+  <div style="--c:var(--${d[4]});--cs:var(--${d[4]}-soft)"><span class="ico-tile"><i data-i="${d[3]}" data-s="17"></i></span>${d[1]}</div>`).join('');
+
+const gradeCol = g => g[0] === 'A' ? 'green' : g[0] === 'B' ? 'blue' : g[0] === 'C' ? 'orange' : 'red';
+const gradeTxt = { A: ['star', 'Excellent'], B: ['check', 'Good'], C: ['trend', 'Can improve'] };
+const scoreCol = v => v >= 90 ? 'green' : v >= 80 ? 'blue' : v >= 70 ? 'orange' : 'red';
+const sc = v => `<div class="sc" style="--c:var(--${scoreCol(v)})"><span style="width:42px">${v}%</span><div class="bar"><span style="width:${v}%"></span></div></div>`;
+document.getElementById('rows').innerHTML = data.map(([t, , tch, ic, col, , a, q, m, , g]) => {
+  const gc = gradeCol(g), [gi, gt] = gradeTxt[g[0]];
+  return `<tr>
+    <td><div class="cell-main" style="--c:var(--${col})"><span class="ico-tile"><i data-i="${ic}" data-s="22"></i></span><div><b>${t}</b><small>${tch}</small></div></div></td>
+    <td>${sc(a)}</td><td>${sc(q)}</td><td>${sc(m)}</td>
+    <td><div class="fin" style="--c:var(--${gc});--cs:var(--${gc}-soft)"><span class="letter">${g}</span><small><i data-i="${gi}" data-s="14" data-w="2.5"></i> ${gt}</small></div></td>
+  </tr>`;
+}).join('');
+renderLayout('grades'); renderIcons();
+</script>
+</body></html>
